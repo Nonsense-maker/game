@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f5">
+  <meta name="description" content="抽取历史名人与虚构普通人，见证每一种人生。">
+  <title>One in a Billion · 亿中一人</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="亿中一人首页">
+        <span class="brand-mark">亿</span>
+        <span><strong>亿中一人</strong><small>ONE IN A BILLION</small></span>
+      </a>
+      <nav class="desktop-nav" aria-label="主导航">
+        <button class="nav-button active" data-view="home">旅程</button>
+        <button class="nav-button" data-view="atlas">人物图鉴</button>
+        <button class="nav-button" data-view="save">本地存档</button>
+      </nav>
+      <a class="hall-link" href="../index.html">← 游戏大厅</a>
+    </header>
+
+    <main>
+      <section class="view active" id="view-home" aria-labelledby="welcome-title">
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow">一段人生，一次相逢</p>
+            <h1 id="welcome-title">把命运交给下一张牌。</h1>
+            <p class="muted lead">从历史长河与寻常人间，遇见独一无二的生命。</p>
+          </div>
+          <div class="profile-card">
+            <div class="level-emblem"><span>LV</span><strong id="level-value">1</strong></div>
+            <div class="profile-progress">
+              <div class="profile-line"><strong>旅人等级</strong><span id="xp-label">0 / 80 XP</span></div>
+              <div class="progress-track"><span id="xp-bar"></span></div>
+              <div class="profile-line small-line"><span>见闻币</span><strong>◈ <b id="coin-value">0</b></strong></div>
+            </div>
+          </div>
+        </div>
+
+        <section class="section-block">
+          <div class="section-heading">
+            <div><p class="eyebrow">PACKAGE SHELF</p><h2>挑一包，开启一段人生</h2></div>
+            <button class="text-button" id="odds-open" type="button">查看当前抽取概率 →</button>
+          </div>
+          <div class="pack-grid" id="pack-grid"></div>
+        </section>
+
+        <section class="section-block recent-block">
+          <div class="section-heading">
+            <div><p class="eyebrow">RECENT ENCOUNTERS</p><h2>最近遇见</h2></div>
+            <button class="text-button" data-view="atlas" type="button">前往人物图鉴 →</button>
+          </div>
+          <div class="recent-grid" id="recent-grid"></div>
+        </section>
+        <p class="save-note"><span class="status-dot"></span>进度自动保存在这台设备的浏览器中</p>
+      </section>
+
+      <section class="view" id="view-atlas" aria-labelledby="atlas-title">
+        <div class="page-heading">
+          <p class="eyebrow">THE COLLECTION</p><h1 id="atlas-title">人物图鉴</h1>
+          <p class="muted">看见一生，也记住每一次相逢。回收卡牌不会抹去已经发现的人物。</p>
+        </div>
+        <div class="atlas-tabs" role="tablist" aria-label="图鉴页面">
+          <button class="atlas-tab active" data-atlas-mode="people" role="tab">人生档案 <span id="discover-count">0</span></button>
+          <button class="atlas-tab" data-atlas-mode="cards" role="tab">持有卡牌 <span id="held-count">0</span></button>
+          <button class="atlas-tab" data-atlas-mode="recycle" role="tab">重复回收</button>
+        </div>
+        <div class="filter-row" id="atlas-filters">
+          <label class="search-field"><span>⌕</span><input id="atlas-search" type="search" placeholder="搜索姓名、职业或地区" autocomplete="off"></label>
+          <select id="rarity-filter" aria-label="按稀有度筛选"><option value="">全部稀有度</option></select>
+          <select id="source-filter" aria-label="按人物来源筛选"><option value="">全部来源</option><option value="historical">真实名人</option><option value="generated">虚构普通人</option></select>
+        </div>
+        <div class="recycle-toolbar hidden" id="recycle-toolbar">
+          <div><strong id="recycle-summary">可回收重复卡：0 张</strong><small id="recycle-protection">每个人物的年龄版本至少留一张；收藏、锁定、SSR与UR受到保护。</small></div>
+          <div class="toolbar-actions">
+            <select id="recycle-rarity" aria-label="按稀有度筛选回收卡"><option value="">全部等级</option></select>
+            <button class="button secondary small" id="filter-duplicates" type="button">筛选重复卡</button>
+            <button class="button primary small" id="recycle-selected" type="button" disabled>一键回收所选</button>
+          </div>
+        </div>
+        <div class="atlas-grid" id="atlas-grid"></div>
+        <div class="empty-state hidden" id="atlas-empty"><div>✧</div><h3>旅程才刚刚开始</h3><p>打开第一包卡牌，这里就会留下相遇的记录。</p></div>
+      </section>
+
+      <section class="view" id="view-save" aria-labelledby="save-title">
+        <div class="page-heading">
+          <p class="eyebrow">YOUR JOURNEY, ON THIS DEVICE</p><h1 id="save-title">本地存档</h1>
+          <p class="muted">进度保存在浏览器的 IndexedDB 中。更换设备前，请先导出一份备份。</p>
+        </div>
+        <div class="save-layout">
+          <article class="save-panel">
+            <div class="panel-icon">▣</div><h2>备份与恢复</h2>
+            <p class="muted">导出包含等级、卡包库存、人物记录和持有卡牌的 JSON 存档。恢复会替换当前浏览器里的游戏进度。</p>
+            <div class="save-actions">
+              <button class="button primary" id="export-save" type="button">导出存档</button>
+              <label class="button secondary file-button">导入存档<input id="import-save" type="file" accept="application/json,.json"></label>
+            </div>
+            <div class="save-meta" id="save-meta">存档已自动保存</div>
+          </article>
+          <article class="save-panel tip-panel">
+            <div class="panel-icon">✦</div><h2>版本与补给</h2>
+            <p class="muted">版本号连续点击 7 次，打开开发补给入口。发放的卡包会真实加入库存，并自动保存到本地。</p>
+            <button class="version-trigger" id="version-trigger" type="button" aria-label="版本号，连续点击七次开启隐藏补给">Alpha 1.0.7</button>
+            <div class="save-meta" id="catalogue-size"></div>
+          </article>
+        </div>
+        <div class="save-warning"><strong>关于本地存档</strong><span>浏览器清除网站数据后，存档也可能被清除。请定期导出备份。当前版本不包含云同步或排行榜。</span></div>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="主导航">
+      <button class="nav-button active" data-view="home"><span>◇</span>旅程</button>
+      <button class="nav-button" data-view="atlas"><span>▦</span>人物图鉴</button>
+      <button class="nav-button" data-view="save"><span>▣</span>存档</button>
+    </nav>
+  </div>
+
+  <dialog id="detail-dialog" class="modal detail-modal">
+    <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
+    <div id="detail-content"></div>
+  </dialog>
+  <dialog id="result-dialog" class="modal result-modal">
+    <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
+    <div id="result-content"></div>
+  </dialog>
+  <dialog id="odds-dialog" class="modal odds-modal">
+    <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
+    <div id="odds-content"></div>
+  </dialog>
+  <dialog id="supply-dialog" class="modal supply-modal">
+    <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
+    <p class="eyebrow">DEVELOPER SUPPLY</p><h2>隐藏补给</h2>
+    <p class="muted">给我指定数量的卡包。补给会实际进入库存，并写入本地存档。</p>
+    <form id="supply-form">
+      <label class="form-label" for="supply-amount">给我多少个</label>
+      <input id="supply-amount" type="number" min="1" max="99999" value="10" required>
+      <label class="form-label" for="supply-type">卡包类型</label>
+      <select id="supply-type"></select>
+      <button class="button primary full-width" type="submit" id="supply-submit">加入卡包库存</button>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <footer class="app-footer"><span>ONE IN A BILLION · ALPHA 1</span><span>一个人，也是一整个世界。</span></footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
