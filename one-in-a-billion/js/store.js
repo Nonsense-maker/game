@@ -1,4 +1,5 @@
-import { HISTORICAL_PEOPLE } from "./data.js";
+import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js";
+import { recyclableCards, recyclingReward } from "./engine.js";
 
 const DB_NAME = "one-in-a-billion-alpha1";
 const DB_VERSION = 1;
@@ -55,10 +56,9 @@ export async function loadGame() {
     for(const person of HISTORICAL_PEOPLE)seedTx.objectStore("people").put(person);
     await transactionDone(seedTx);
   }
-  const currentPeople=storedState
-    ? [...people,...HISTORICAL_PEOPLE.filter(seed=>!people.some(person=>person.personId===seed.personId))]
-    : HISTORICAL_PEOPLE;
-  return {state,people:currentPeople,cards};
+  const currentPeople = new Map(people.map(person => [person.personId, person]));
+  for (const historical of HISTORICAL_PEOPLE) currentPeople.set(historical.personId, historical);
+  return {state,people:[...currentPeople.values()],cards};
 }
 
 export async function commitOpen({state,people=[],cards=[]}) {
@@ -86,17 +86,9 @@ export async function recycleAtomically(cardIds) {
   const cardStore=tx.objectStore("cards"),stateStore=tx.objectStore("state");
   const [allCards,state]=await Promise.all([requestValue(cardStore.getAll()),requestValue(stateStore.get("player"))]);
   const selected=new Set(cardIds);
-  const groups=new Map();
-  for(const card of allCards){const key=`${card.personId}:${card.ageYears}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(card);}
-  const duplicateIds=new Set();
-  for(const group of groups.values()){
-    group.sort((a,b)=>a.obtainedAt-b.obtainedAt||String(a.cardId).localeCompare(String(b.cardId)));
-    for(const duplicate of group.slice(1))if(!duplicate.favorite&&!duplicate.locked)duplicateIds.add(duplicate.cardId);
-  }
-  const actual=allCards.filter(card=>selected.has(card.cardId)&&duplicateIds.has(card.cardId)&&!card.favorite&&!card.locked);
+  const actual=recyclableCards(allCards).filter(card=>selected.has(card.cardId));
   let coins=0;
-  const values={N:2,R:5,SR:12,SSR:30,UR:80};
-  for(const card of actual){coins+=values[card.rarity]||0;cardStore.delete(card.cardId);}
+  for(const card of actual){coins+=recyclingReward(card.rarity);cardStore.delete(card.cardId);}
   const nextState={...state,coins:(state?.coins||0)+coins,updatedAt:Date.now()};
   stateStore.put(nextState);
   await transactionDone(tx);
@@ -110,6 +102,60 @@ export async function exportSnapshot() {
   ]);
   await transactionDone(tx);
   return {game:"one-in-a-billion",schemaVersion:1,exportedAt:new Date().toISOString(),state,people,cards};
+}
+
+export function prepareSnapshot(snapshot) {
+  if (snapshot?.game !== "one-in-a-billion" || snapshot.schemaVersion !== 1 ||
+      !Array.isArray(snapshot.people) || !Array.isArray(snapshot.cards)) {
+    throw new Error("存档格式不正确或版本不兼容。");
+  }
+
+  const player = snapshot.state;
+  const integer = value => Number.isSafeInteger(value) && value >= 0;
+  const age = value => integer(value) && value <= 150;
+  const identifier = value => typeof value === "string" && /^[\p{L}\p{N}-]+$/u.test(value);
+  const inventory = player?.inventory;
+  if (!inventory || !Number.isSafeInteger(player.level) || player.level < 1 ||
+      ![player.xp, player.totalXP, player.coins, player.openedPacks].every(integer) ||
+      !PACKS.every(pack => integer(inventory[pack.id]))) {
+    throw new Error("存档的玩家进度字段无效。");
+  }
+
+  const people = new Map(HISTORICAL_PEOPLE.map(person => [person.personId, person]));
+  for (const person of snapshot.people) {
+    if (!person || !identifier(person.personId)) throw new Error("人物档案无效。");
+    if (people.has(person.personId) && person.source === "historical") continue;
+    const stats = person.stats;
+    const statKeys = ["physical", "intelligence", "happiness", "fame", "luck", "appearance"];
+    if (people.has(person.personId) || person.source !== "generated" ||
+        !RARITIES.includes(person.rarity) || !Number.isSafeInteger(person.birthYear) ||
+        !Number.isSafeInteger(person.deathYear) || !age(person.lifespanYears) ||
+        !integer(person.impact) || !integer(person.seed) || !stats ||
+        !statKeys.every(key => integer(stats[key]) && stats[key] <= 100) ||
+        !Array.isArray(person.domains) || !Array.isArray(person.events) ||
+        !person.events.every(event => Array.isArray(event) && Number.isSafeInteger(event[0])) ||
+        !Array.isArray(person.talents) || !person.talents.every(talent => talent && RARITIES.includes(talent.grade))) {
+      throw new Error("存档的人物档案损坏。");
+    }
+    people.set(person.personId, person);
+  }
+
+  const cardIds = new Set();
+  for (const card of snapshot.cards) {
+    if (!card || !identifier(card.cardId) || cardIds.has(card.cardId) ||
+        !people.has(card.personId) || !age(card.ageYears) || !integer(card.artSeed) ||
+        !integer(card.obtainedAt) || !RARITIES.includes(card.rarity)) {
+      throw new Error("存档的卡牌记录无效。");
+    }
+    cardIds.add(card.cardId);
+  }
+
+  const discovered = Object.entries(player.discovered || {});
+  if (!discovered.every(([personId, record]) => people.has(personId) && record &&
+      age(record.lastAgeYears) && Array.isArray(record.ageVersions) && record.ageVersions.every(age))) {
+    throw new Error("存档的图鉴记录无效。");
+  }
+  return { ...snapshot, state: { ...player, discovered: Object.fromEntries(discovered) }, people: [...people.values()] };
 }
 
 export async function replaceSnapshot(snapshot) {

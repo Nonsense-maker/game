@@ -113,6 +113,19 @@ export function openingReward(rarity) { return {N:3,R:6,SR:15,SSR:40,UR:100}[rar
 export function recyclingReward(rarity) { return {N:2,R:5,SR:12,SSR:30,UR:80}[rarity] || 0; }
 export function pickLevelPack() { return weightedPick(PACKS,[38,29,18,11,4]); }
 
+export function recyclableCards(cards) {
+  const versions = new Map();
+  for (const card of cards) {
+    const key = `${card.personId}:${card.ageYears}`;
+    if (!versions.has(key)) versions.set(key, []);
+    versions.get(key).push(card);
+  }
+  return [...versions.values()].flatMap(group => {
+    group.sort((a, b) => a.obtainedAt - b.obtainedAt || a.cardId.localeCompare(b.cardId));
+    return group.slice(1).filter(card => !card.favorite && !card.locked);
+  });
+}
+
 export function grantPackSupply(currentState, packId, amount) {
   const pack=PACKS.find(item=>item.id===packId);
   if(!pack)throw new Error("找不到这种卡包。");

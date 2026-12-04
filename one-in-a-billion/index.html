@@ -7,6 +7,7 @@
   <meta name="description" content="抽取历史名人与虚构普通人，见证每一种人生。">
   <title>One in a Billion · 亿中一人</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/art.css">
 </head>
 <body>
   <div class="app-shell">
@@ -78,12 +79,17 @@
           <div><strong id="recycle-summary">可回收重复卡：0 张</strong><small id="recycle-protection">每个人物的年龄版本至少留一张；收藏、锁定、SSR与UR受到保护。</small></div>
           <div class="toolbar-actions">
             <select id="recycle-rarity" aria-label="按稀有度筛选回收卡"><option value="">全部等级</option></select>
-            <button class="button secondary small" id="filter-duplicates" type="button">筛选重复卡</button>
+            <button class="button secondary small" id="filter-duplicates" type="button">一键筛选重复卡</button>
             <button class="button primary small" id="recycle-selected" type="button" disabled>一键回收所选</button>
           </div>
         </div>
         <div class="atlas-grid" id="atlas-grid"></div>
         <div class="empty-state hidden" id="atlas-empty"><div>✧</div><h3>旅程才刚刚开始</h3><p>打开第一包卡牌，这里就会留下相遇的记录。</p></div>
+        <nav class="atlas-pages hidden" id="atlas-pages" aria-label="图鉴翻页">
+          <button type="button" class="button secondary" id="atlas-prev">上一页</button>
+          <span id="atlas-page-status" aria-live="polite"></span>
+          <button type="button" class="button secondary" id="atlas-next">下一页</button>
+        </nav>
       </section>
 
       <section class="view" id="view-save" aria-labelledby="save-title">
@@ -104,7 +110,7 @@
           <article class="save-panel tip-panel">
             <div class="panel-icon">✦</div><h2>版本与补给</h2>
             <p class="muted">版本号连续点击 7 次，打开开发补给入口。发放的卡包会真实加入库存，并自动保存到本地。</p>
-            <button class="version-trigger" id="version-trigger" type="button" aria-label="版本号，连续点击七次开启隐藏补给">Alpha 1.0.7</button>
+            <button class="version-trigger" id="version-trigger" type="button" aria-label="版本号，连续点击七次开启隐藏补给">Alpha 1.1</button>
             <div class="save-meta" id="catalogue-size"></div>
           </article>
         </div>
@@ -144,7 +150,7 @@
     </form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <footer class="app-footer"><span>ONE IN A BILLION · ALPHA 1</span><span>一个人，也是一整个世界。</span></footer>
+  <footer class="app-footer"><span>ONE IN A BILLION · ALPHA 1.1</span><span>一个人，也是一整个世界。</span></footer>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
