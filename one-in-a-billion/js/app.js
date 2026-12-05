@@ -113,6 +113,11 @@ function bindUI(){
   $$('[data-close-dialog]').forEach(button=>button.addEventListener("click",()=>button.closest("dialog").close()));
   ["detail-dialog","result-dialog","odds-dialog","supply-dialog","batch-dialog"].forEach(id=>$("#"+id).addEventListener("click",event=>{if(event.target.id===id)event.target.close();}));
   $("#result-content").addEventListener("click", resultClick);
+  $("#result-content").addEventListener("keydown", event => {
+    if (event.repeat && (event.key === "Enter" || event.key === " ") && event.target.closest("#quick-repeat")) {
+      event.preventDefault();
+    }
+  });
   $("#detail-content").addEventListener("click",detailClick);
   $("#detail-content").addEventListener("change", event => {
     if (event.target.matches("[data-detail-age]")) selectDetailAge(Number(event.target.value), "[data-detail-age]");
@@ -186,8 +191,8 @@ function renderHome(){
   renderMarketHint();
 }
 
-function quickQuantity(stock) {
-  return Math.min(stock, $("#quick-qty").value === "10" ? MAX_OPEN_PACKS : 1);
+function quickLimit() {
+  return $("#quick-qty").value === "10" ? MAX_OPEN_PACKS : 1;
 }
 
 function renderQuickOpen() {
@@ -208,7 +213,7 @@ function renderQuickOpen() {
   art.style.setProperty("--pack-color", pack?.color ?? "#687970");
   $("#quick-pack-name").textContent = pack?.name ?? "暂无卡包";
   const stock = pack ? state.inventory[pack.id] : 0;
-  const quantity = quickQuantity(stock);
+  const quantity = Math.min(stock, quickLimit());
   $("#quick-pack-meta").textContent = pack
     ? `本次开 ${quantity} 包 · ${quantity * pack.cards} 张卡 · 库存 ${stock} 包`
     : "去市场领取每日免费包或兑换卡包";
@@ -220,12 +225,13 @@ function renderQuickOpen() {
 function openQuickPack() {
   if (busy) return;
   const pack = PACK_BY_ID.get(quickPackId);
-  const quantity = pack ? quickQuantity(state.inventory[pack.id] || 0) : 0;
+  const quantityLimit = quickLimit();
+  const quantity = pack ? Math.min(state.inventory[pack.id] || 0, quantityLimit) : 0;
   if (!quantity) {
     showView("market");
     return;
   }
-  openPack(pack, quantity, {revealImmediately: true});
+  openPack(pack, quantity, {revealImmediately: true, quantityLimit});
 }
 
 function renderMarketHint() {
@@ -520,23 +526,30 @@ function submitBatch(event) {
   openPack(pack, quantity);
 }
 
-async function openPack(pack, quantity = 1, {revealImmediately = false} = {}) {
+async function openPack(pack, quantity = 1, {revealImmediately = false, quantityLimit = quantity} = {}) {
   if (busy) return;
   busy = true;
   renderHome();
+  renderQuickRepeat();
   try{
     const result=processPackBatch(state,people,pack,quantity);
     state=await commitOpen({
       state:result.state,people:result.newPeople,cards:result.newCards,expectedUpdatedAt:state.updatedAt,
     });
     people.push(...result.newPeople);cards.push(...result.newCards);
-    showResults(pack, result, revealImmediately);
+    showResults(pack, result, {revealImmediately, quantityLimit});
   }catch(error){await handleWriteError(error, "开包失败，存档未写入。");}
-  finally{busy=false;renderAll();}
+  finally{busy=false;renderAll();renderQuickRepeat();}
 }
 
-function showResults(pack,{encounters,levelUps,gainedCoins,gainedXP,packCount}, revealImmediately){
-  currentReveal = {encounters, revealed: 0, immediate: revealImmediately};
+function showResults(pack, {encounters,levelUps,gainedCoins,gainedXP,packCount}, {revealImmediately, quantityLimit}) {
+  currentReveal = {
+    encounters,
+    revealed: 0,
+    immediate: revealImmediately,
+    repeat: revealImmediately ? {pack, quantityLimit} : null,
+  };
+  const nextQuantity = repeatQuantity();
   const rarityCounts = RARITIES.map(rarity => [rarity, encounters.filter(item => item.person.rarity === rarity).length]);
   const summary = rarityCounts.filter(([,count]) => count).map(([rarity,count]) => `${rarity} × ${count}`).join("　");
   const levels = levelUps.length
@@ -569,17 +582,30 @@ function showResults(pack,{encounters,levelUps,gainedCoins,gainedXP,packCount}, 
       <div class="result-rewards">获得 ${gainedXP} XP<span data-reveal-complete hidden> · 获得 ◈ ${gainedCoins} 见闻币</span></div>
       <div class="reveal-actions">
         ${revealImmediately ? "" : '<button class="button secondary" id="reveal-all" type="button">全部翻开</button>'}
-        <button class="button primary" data-close-dialog type="button">收下相遇</button>
+        <button class="button ${nextQuantity ? "secondary" : "primary"}" data-result-finish data-close-dialog type="button">收下相遇</button>
+        ${nextQuantity ? `<button class="button primary" id="quick-repeat" type="button">再开 ${nextQuantity} 包</button>` : ""}
       </div>
     </div>`;
   $("[data-close-dialog]", content).addEventListener("click",()=>dialog.close());
   if (revealImmediately) revealAllResultCards(content);
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
+  else {
+    dialog.scrollTop = 0;
+    ($("#quick-repeat") ?? $("[data-result-finish]", content)).focus({preventScroll: true});
+  }
 }
 
 function resultClick(event) {
   if (!currentReveal) return;
   const content = $("#result-content");
+  if (event.target.closest("#quick-repeat")) {
+    const quantity = repeatQuantity();
+    if (!busy && quantity) {
+      const {pack, quantityLimit} = currentReveal.repeat;
+      openPack(pack, quantity, {revealImmediately: true, quantityLimit});
+    }
+    return;
+  }
   if (event.target.closest("#reveal-all")) {
     revealAllResultCards(content);
     return;
@@ -592,6 +618,23 @@ function resultClick(event) {
   }
   revealResultCard(card);
   updateRevealProgress();
+}
+
+function repeatQuantity() {
+  const repeat = currentReveal?.repeat;
+  return repeat ? Math.min(state.inventory[repeat.pack.id] || 0, repeat.quantityLimit) : 0;
+}
+
+function renderQuickRepeat() {
+  const button = $("#quick-repeat");
+  if (!button || !$("#result-dialog").open) return;
+  const quantity = repeatQuantity();
+  button.hidden = quantity === 0;
+  button.disabled = busy || quantity === 0;
+  button.textContent = busy ? "开包中…" : `再开 ${quantity} 包`;
+  const finish = $("[data-result-finish]");
+  finish.classList.toggle("primary", quantity === 0);
+  finish.classList.toggle("secondary", quantity > 0);
 }
 
 function revealAllResultCards(content) {
