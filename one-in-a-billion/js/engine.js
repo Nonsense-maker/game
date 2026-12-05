@@ -170,4 +170,39 @@ export function processPackOpening(currentState, knownPeople, pack) {
   return {state:next,newPeople,newCards,encounters,levelUps,gainedCoins};
 }
 
+export const MAX_OPEN_PACKS = 10;
+
+export function processPackBatch(currentState, knownPeople, pack, quantity) {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_OPEN_PACKS) {
+    throw new Error(`一次可开启 1 至 ${MAX_OPEN_PACKS} 包。`);
+  }
+  if ((currentState.inventory?.[pack.id] || 0) < quantity) {
+    throw new Error("这类卡包的库存不足。");
+  }
+
+  const batch = {
+    state: currentState,
+    newPeople: [],
+    newCards: [],
+    encounters: [],
+    levelUps: [],
+    gainedCoins: 0,
+    gainedXP: pack.xp * quantity,
+    packCount: quantity,
+  };
+  const known = [...knownPeople];
+  for (let index = 0; index < quantity; index++) {
+    // Each pack sees the people and level reached by the previous pack.
+    const result = processPackOpening(batch.state, known, pack);
+    batch.state = result.state;
+    known.push(...result.newPeople);
+    batch.newPeople.push(...result.newPeople);
+    batch.newCards.push(...result.newCards);
+    batch.encounters.push(...result.encounters);
+    batch.levelUps.push(...result.levelUps);
+    batch.gainedCoins += result.gainedCoins;
+  }
+  return batch;
+}
+
 export { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE };

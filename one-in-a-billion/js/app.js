@@ -1,5 +1,5 @@
 import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js";
-import { effectiveOdds, experienceNeeded, grantPackSupply, processPackOpening, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js";
+import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js";
 import { commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js";
 import { drawPortrait } from "./portrait.js";
 import { getMarket } from "./market.js";
@@ -18,6 +18,7 @@ let activeDetail={personId:null,cardId:null};
 let busy=false,toastTimer,versionTimer,versionClicks=0;
 let atlasPage = 0;
 let displayedMarketDay;
+let batchPack = null;
 const personMap=()=>new Map(people.map(person=>[person.personId,person]));
 const cardSort=(a,b)=>b.obtainedAt-a.obtainedAt||String(b.cardId).localeCompare(String(a.cardId));
 
@@ -83,8 +84,13 @@ function bindUI(){
   $("#supply-amount").addEventListener("input",updateSupplyButton);
   $("#supply-type").addEventListener("change",updateSupplyButton);
   $("#version-trigger").addEventListener("click",countVersionClick);
+  $("#version-trigger").addEventListener("keydown", event => {
+    if (event.repeat) event.preventDefault();
+  });
+  $("#batch-amount").addEventListener("input", updateBatchSummary);
+  $("#batch-form").addEventListener("submit", submitBatch);
   $$('[data-close-dialog]').forEach(button=>button.addEventListener("click",()=>button.closest("dialog").close()));
-  ["detail-dialog","result-dialog","odds-dialog","supply-dialog"].forEach(id=>$("#"+id).addEventListener("click",event=>{if(event.target.id===id)event.target.close();}));
+  ["detail-dialog","result-dialog","odds-dialog","supply-dialog","batch-dialog"].forEach(id=>$("#"+id).addEventListener("click",event=>{if(event.target.id===id)event.target.close();}));
   $("#result-content").addEventListener("click",event=>{const cardEl=event.target.closest("[data-card-id]");if(cardEl){$("#result-dialog").close();openCardDetail(cardEl.dataset.cardId);}});
   $("#detail-content").addEventListener("click",detailClick);
   fillSupplyTypes();
@@ -126,9 +132,24 @@ function renderHome(){
   const grid=$("#pack-grid");grid.replaceChildren();
   for(const pack of PACKS){
     const count=state.inventory?.[pack.id]||0;
-    const article=document.createElement("article");article.className="pack-card";article.dataset.pack=pack.id;article.style.setProperty("--pack-color",pack.color);
-    article.innerHTML=`<div class="pack-top"><span class="pack-icon">${pack.icon}</span><span class="pack-count">库存 ${count}</span></div><h3>${esc(pack.name)}</h3><p class="pack-desc">${esc(pack.subtitle)}</p><div class="pack-meta"><span>${pack.cards} 张卡</span><span>${pack.xp} XP</span></div><button class="button ${count?"primary":"secondary"}" data-open-pack="${pack.id}" ${count?"":"disabled"} type="button">${count?"开启一包":"暂时缺货"}</button>`;
-    article.querySelector("[data-open-pack]").addEventListener("click",()=>openPack(pack));grid.append(article);
+    const article=document.createElement("article");
+    article.className="pack-card";
+    article.dataset.pack=pack.id;
+    article.style.setProperty("--pack-color",pack.color);
+    const batchButton = count >= 2
+      ? `<button class="button secondary" data-open-batch type="button" aria-label="批量开启${esc(pack.name)}" ${busy ? "disabled" : ""}>批量</button>`
+      : "";
+    article.innerHTML=`
+      <div class="pack-top"><span class="pack-icon" aria-hidden="true">${pack.icon}</span><span class="pack-count">库存 ${count}</span></div>
+      <h3>${esc(pack.name)}</h3><p class="pack-desc">${esc(pack.subtitle)}</p>
+      <div class="pack-meta"><span>${pack.cards} 张卡</span><span>${pack.xp} XP</span></div>
+      <div class="pack-actions">
+        <button class="button ${count?"primary":"secondary"}" data-open-pack="${pack.id}" ${count&&!busy?"":"disabled"} type="button">${count?"开启一包":"暂时缺货"}</button>
+        ${batchButton}
+      </div>`;
+    article.querySelector("[data-open-pack]").addEventListener("click",()=>openPack(pack));
+    article.querySelector("[data-open-batch]")?.addEventListener("click",()=>showBatch(pack));
+    grid.append(article);
   }
   renderRecent();
   renderMarketHint();
@@ -305,29 +326,82 @@ function makeTile(person,card,{record,duplicate,selected,heldCount=0}={}){
 }
 
 
-async function openPack(pack){
-  if(busy)return;
-  if((state.inventory?.[pack.id]||0)<1){showToast("这类卡包暂时没有库存。点击版本号7次可领取开发补给。");return;}
-  busy=true;renderHome();
+function showBatch(pack) {
+  const available = Math.min(state.inventory[pack.id], MAX_OPEN_PACKS);
+  if (busy || available < 2) return;
+  batchPack = pack;
+  $("#batch-title").textContent = `批量开启${pack.name}`;
+  const input = $("#batch-amount");
+  input.max = available;
+  input.value = 2;
+  updateBatchSummary();
+  $("#batch-dialog").showModal();
+  input.focus();
+}
+
+function updateBatchSummary() {
+  if (!batchPack) return;
+  const input = $("#batch-amount");
+  const amount = input.valueAsNumber;
+  const valid = input.validity.valid;
+  $("#batch-summary").textContent = valid
+    ? `共 ${amount * batchPack.cards} 张卡 · ${amount * batchPack.xp} XP`
+    : `请选择 2 至 ${input.max} 包`;
+  $("#batch-submit").disabled = !valid;
+}
+
+function submitBatch(event) {
+  event.preventDefault();
+  if (busy || !batchPack || !$("#batch-amount").validity.valid) return;
+  const quantity = $("#batch-amount").valueAsNumber;
+  const pack = batchPack;
+  batchPack = null;
+  $("#batch-dialog").close();
+  openPack(pack, quantity);
+}
+
+async function openPack(pack, quantity = 1) {
+  if (busy) return;
+  busy = true;
+  renderHome();
   try{
-    const result=processPackOpening(state,people,pack);
+    const result=processPackBatch(state,people,pack,quantity);
     state=await commitOpen({
       state:result.state,people:result.newPeople,cards:result.newCards,expectedUpdatedAt:state.updatedAt,
     });
     people.push(...result.newPeople);cards.push(...result.newCards);
-    renderAll();showResults(pack,result.encounters,result.levelUps,result.gainedCoins);
+    showResults(pack,result);
   }catch(error){await handleWriteError(error, "开包失败，存档未写入。");}
   finally{busy=false;renderAll();}
 }
 
-function showResults(pack,encounters,levelUps,coins){
+function showResults(pack,{encounters,levelUps,gainedCoins,gainedXP,packCount}){
   const rarityCounts=RARITIES.map(r=>[r,encounters.filter(item=>item.person.rarity===r).length]).filter(([,count])=>count);
   const summary=rarityCounts.map(([rarity,count])=>`${rarity} × ${count}`).join("　")||"旅人已加入图鉴";
   const levels=levelUps.length?`<div class="levelups">✧ 升级至 ${state.level} 级${levelUps.map(gift=>`<br>等级奖励：随机获得「${esc(gift.name)}」× 1`).join("")}</div>`:"";
-  $("#result-content").innerHTML=`<p class="eyebrow">A NEW ENCOUNTER</p><h2>${esc(pack.name)}已开启</h2><div class="result-summary">${summary}</div>${levels}<div class="result-grid">${encounters.map(({person,card},index)=>`<button class="result-card reveal" style="--rarity-color:${RARITY_META[person.rarity].color};--delay:${index*65}ms" data-card-id="${esc(card.cardId)}" type="button"><div class="portrait"><canvas data-person="${esc(person.personId)}" data-seed="${card.artSeed}" data-age="${card.ageYears}"></canvas></div><strong>${esc(person.name)}</strong><small><span style="color:${RARITY_META[person.rarity].color}">${person.rarity} · ${esc(RARITY_META[person.rarity].label)}</span> · ${card.ageYears}岁</small></button>`).join("")}</div><div class="result-footer"><div class="result-rewards">获得 ${pack.xp} XP　·　获得 ◈ ${coins} 见闻币<br>卡片来自：真实人物库与时代地区生成器</div><button class="button primary" data-close-dialog type="button">收下相遇</button></div>`;
-  for(const canvas of $$("canvas[data-person]",$("#result-content"))){const p=people.find(person=>person.personId===canvas.dataset.person)||encounters.find(item=>item.person.personId===canvas.dataset.person)?.person;if(p)drawPortrait(canvas,p,Number(canvas.dataset.seed),Number(canvas.dataset.age));}
-  $("#result-content [data-close-dialog]").addEventListener("click",()=>$("#result-dialog").close());
-  $("#result-dialog").showModal();
+  const title = packCount === 1 ? `${pack.name}已开启` : `已开启 ${packCount} 包${pack.name}`;
+  const resultCards = encounters.map(({person,card}, index) => `
+    <button class="result-card reveal" style="--rarity-color:${RARITY_META[person.rarity].color};--delay:${Math.min(index, 5)*65}ms"
+      data-card-id="${esc(card.cardId)}" type="button">
+      <div class="portrait"><canvas></canvas></div>
+      <strong>${esc(person.name)}</strong>
+      <small><span style="color:${RARITY_META[person.rarity].color}">${person.rarity} · ${esc(RARITY_META[person.rarity].label)}</span> · ${card.ageYears}岁</small>
+    </button>`).join("");
+  const dialog = $("#result-dialog");
+  const content = $("#result-content");
+  content.innerHTML = `
+    <h2 id="draw-result-title">${esc(title)}</h2><div class="result-summary">${encounters.length} 张卡 · ${summary}</div>${levels}
+    <div class="result-grid">${resultCards}</div>
+    <div class="result-footer">
+      <div class="result-rewards">获得 ${gainedXP} XP · 获得 ◈ ${gainedCoins} 见闻币</div>
+      <button class="button primary" data-close-dialog type="button">收下相遇</button>
+    </div>`;
+  $$("canvas", content).forEach((canvas, index) => {
+    const {person, card} = encounters[index];
+    drawPortrait(canvas,person,card.artSeed,card.ageYears);
+  });
+  $("[data-close-dialog]", content).addEventListener("click",()=>dialog.close());
+  dialog.showModal();
 }
 
 function populateFilters(){
@@ -412,8 +486,15 @@ function showOdds(){
 function fillSupplyTypes(){
   $("#supply-type").innerHTML=PACKS.map(pack=>`<option value="${pack.id}">${esc(pack.name)}</option>`).join("");updateSupplyButton();
 }
-function updateSupplyButton(){const count=Math.max(1,Math.min(99999,Number($("#supply-amount").value)||1));const pack=PACKS.find(item=>item.id===$("#supply-type").value)||PACKS[0];$("#supply-submit").textContent=`给我 ${count} 个 ${pack.name} 包`;}
+function updateSupplyButton(){
+  const input = $("#supply-amount");
+  const pack = MARKET_PACKS.get($("#supply-type").value);
+  const button = $("#supply-submit");
+  button.disabled = busy || !input.validity.valid || !pack;
+  button.textContent = input.validity.valid && pack ? `加入 ${input.valueAsNumber} 包${pack.name}` : "加入库存";
+}
 function countVersionClick(){
+  if (busy || $("#supply-dialog").open) return;
   const result=trackVersionTap(versionClicks);versionClicks=result.count;clearTimeout(versionTimer);versionTimer=setTimeout(()=>{versionClicks=0;},2300);
   if(result.unlocked){clearTimeout(versionTimer);updateSupplyButton();$("#supply-dialog").showModal();}
 }
@@ -428,7 +509,7 @@ async function giveSupply(event){
   $("#supply-submit").disabled=true;
   try{const next=grantPackSupply(state,pack.id,amount);state=await saveState(next,{expectedUpdatedAt:state.updatedAt});$("#supply-dialog").close();showToast(`已将 ${amount.toLocaleString()} 个「${pack.name}」包加入库存。`);}
   catch(error){await handleWriteError(error, "补给失败，存档未写入。");}
-  finally{busy=false;$("#supply-submit").disabled=false;renderAll();}
+  finally{busy=false;updateSupplyButton();renderAll();}
 }
 
 async function downloadSave(){

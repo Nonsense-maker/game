@@ -141,12 +141,6 @@
             </div>
             <div class="save-meta" id="save-meta">存档已自动保存</div>
           </article>
-          <article class="save-panel tip-panel">
-            <div class="panel-icon">✦</div><h2>版本与补给</h2>
-            <p class="muted">版本号连续点击 7 次，打开开发补给入口。发放的卡包会真实加入库存，并自动保存到本地。</p>
-            <button class="version-trigger" id="version-trigger" type="button" aria-label="版本号，连续点击七次开启隐藏补给">Alpha 1.2</button>
-            <div class="save-meta" id="catalogue-size"></div>
-          </article>
         </div>
         <div class="save-warning"><strong>关于本地存档</strong><span>浏览器清除网站数据后，存档也可能被清除。请定期导出备份。当前版本不包含云同步或排行榜。</span></div>
       </section>
@@ -164,28 +158,41 @@
     <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
     <div id="detail-content"></div>
   </dialog>
-  <dialog id="result-dialog" class="modal result-modal">
+  <dialog id="result-dialog" class="modal result-modal" aria-labelledby="draw-result-title">
     <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
-    <div id="result-content"></div>
+    <div id="result-content" class="result-content"></div>
   </dialog>
   <dialog id="odds-dialog" class="modal odds-modal">
     <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
     <div id="odds-content"></div>
   </dialog>
-  <dialog id="supply-dialog" class="modal supply-modal">
-    <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
-    <p class="eyebrow">DEVELOPER SUPPLY</p><h2>隐藏补给</h2>
-    <p class="muted">给我指定数量的卡包。补给会实际进入库存，并写入本地存档。</p>
-    <form id="supply-form">
-      <label class="form-label" for="supply-amount">给我多少个</label>
-      <input id="supply-amount" type="number" min="1" max="99999" value="10" required>
-      <label class="form-label" for="supply-type">卡包类型</label>
-      <select id="supply-type"></select>
-      <button class="button primary full-width" type="submit" id="supply-submit">加入卡包库存</button>
+  <dialog id="supply-dialog" class="modal compact-modal" aria-labelledby="supply-title">
+    <div class="compact-header">
+      <h2 id="supply-title">调试补给</h2>
+      <button class="compact-close" type="button" data-close-dialog aria-label="关闭">×</button>
+    </div>
+    <form id="supply-form" class="compact-fields">
+      <label>数量<input id="supply-amount" type="number" inputmode="numeric" min="1" max="99999" value="1" required></label>
+      <label>卡包<select id="supply-type"></select></label>
+      <button class="button primary" type="submit" id="supply-submit">加入库存</button>
+    </form>
+  </dialog>
+  <dialog id="batch-dialog" class="modal compact-modal" aria-labelledby="batch-title">
+    <div class="compact-header">
+      <h2 id="batch-title">批量开包</h2>
+      <button class="compact-close" type="button" data-close-dialog aria-label="关闭">×</button>
+    </div>
+    <form id="batch-form" class="compact-fields batch-fields">
+      <label>包数<input id="batch-amount" type="number" inputmode="numeric" min="2" value="2" required></label>
+      <p id="batch-summary" class="muted" aria-live="polite"></p>
+      <button class="button primary" type="submit" id="batch-submit">开启卡包</button>
     </form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <footer class="app-footer"><span>ONE IN A BILLION · ALPHA 1.2</span><span>一个人，也是一整个世界。</span></footer>
+  <footer class="app-footer">
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.3</button>
+    <span id="catalogue-size"></span>
+  </footer>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
