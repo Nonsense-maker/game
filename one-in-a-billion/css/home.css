@@ -246,6 +246,13 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
 }
 
+@media (max-width: 650px) {
+  html { scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .app-shell { padding-bottom: 0; }
+  .app-footer { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .app-footer .version-trigger { scroll-margin-bottom: 12px; }
+}
+
 @media (max-width: 520px) {
   .home-status {
     gap: 7px;

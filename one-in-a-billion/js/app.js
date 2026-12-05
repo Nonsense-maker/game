@@ -1,7 +1,7 @@
 import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js";
 import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.5";
 import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.5";
-import { drawPortrait } from "./portrait.js";
+import { drawPortrait } from "./portrait.js?v=1.11";
 import { getMarket } from "./market.js?v=1.5";
 import { ALL_PACKS } from "./themes.js";
 import { getAchievements } from "./achievements.js";

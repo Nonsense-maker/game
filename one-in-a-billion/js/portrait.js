@@ -89,6 +89,30 @@ const PORTRAIT_DETAILS = {
     hair: "short-curls", garment: 2, skin: 4, accessory: "glasses", accessoryAge: 35,
     symbol: "orbit", careerAge: 35,
   },
+  // Court clothes and the older portraits are interpretive, including the choice of colors.
+  "real-murasaki-shikibu": {
+    hair: "long", garment: 4, skin: 2, accessory: "court-layers", symbol: "scroll", careerAge: 30,
+  },
+  "real-artemisia-gentileschi": {
+    hair: "curls", careerHair: "wrap", headwearColor: "#e0d5bb",
+    garment: 2, skin: 3, accessory: "white-collar", symbol: "palette", careerAge: 17,
+  },
+  "real-hildegard-of-bingen": {
+    hair: "long", careerHair: "veil", garment: 5, careerGarment: 1,
+    skin: 3, symbol: "score", careerAge: 14,
+  },
+  "real-ulugh-beg": {
+    hair: "crop", careerHair: "wrap", headwearColor: "#76a29a", garment: 1, careerGarment: 4,
+    skin: 2, beard: true, symbol: "armillary", careerAge: 30,
+  },
+  "real-ousmane-sembene": {
+    hair: "short-curls", careerHair: "woven-cap", headwearColor: "#987046",
+    garment: 0, careerGarment: 3, skin: 5, accessory: "woven-edge", symbol: "movie-camera", careerAge: 40,
+  },
+  "real-hatshepsut": {
+    hair: "long", careerHair: "nemes", garment: 6, skin: 1,
+    accessory: "royal-collar", symbol: "sun", careerAge: 32,
+  },
 };
 
 function hash(value) {
@@ -222,9 +246,10 @@ function figure(context, person, details, appearance, age) {
   const hairColor = HAIR[appearance(HAIR.length)];
   const hair = senior ? "#c1ac99" : hairColor;
   const eyesWide = 2 + appearance(2);
-  const hairStyle = /^(crown|cap|straw-hat)$/.test(details.hair) && !inCareer
+  const chosenHair = inCareer ? details.careerHair ?? details.hair : details.hair;
+  const hairStyle = /^(crown|cap|straw-hat)$/.test(chosenHair) && !inCareer
     ? "crop"
-    : details.hair || ["crop", "long", "curls", "knot"][appearance(4)];
+    : chosenHair || ["crop", "long", "curls", "knot"][appearance(4)];
   const ink = "#332c2f";
   const shoulder = child ? 15 : 19;
 
@@ -350,6 +375,42 @@ function drawHair(box, shape, style, hair, shadow, ink, age, headwearColor) {
       [10, -56], [9, -64], [6, -68], [2, -67], [-5, -62], [-12, -58]]);
     shape(shadow, [[-11, -65], [-4, -70], [5, -71], [2, -68], [-5, -65]]);
   }
+  if (style === "veil") {
+    const cloth = "#353945";
+    shape(cloth, [[-15, -48], [-17, -63], [-13, -72], [-7, -75], [8, -75], [14, -71],
+      [17, -62], [16, -46], [21, -36], [12, -32], [10, -50], [9, -64], [-9, -64],
+      [-11, -48], [-10, -34], [-19, -39]]);
+    box("#ebe0c8", -11, -66, 22, 3);
+    shape("#dbccb3", [[-12, -61], [-9, -61], [-9, -50], [-5, -45], [7, -45],
+      [10, -50], [10, -61], [13, -61], [13, -49], [9, -43], [3, -41], [-5, -42], [-11, -47]]);
+  }
+  if (style === "woven-cap") {
+    shape(ink, [[-14, -65], [-12, -73], [11, -74], [15, -66], [13, -63], [-12, -63]]);
+    box(headwearColor || "#987046", -11, -72, 23, 7);
+    box("#d1ac70", -11, -71, 23, 1);
+    box("#d1ac70", -12, -65, 25, 1);
+    for (const x of [-8, -2, 4, 10]) {
+      box("#705342", x, -69, 2, 3);
+      box("#d1ac70", x, -69, 2, 1);
+    }
+  }
+  if (style === "nemes") {
+    const blue = "#345970";
+    const gold = "#d8b466";
+    shape(ink, [[-14, -71], [15, -71], [19, -38], [8, -34], [10, -62], [-10, -62],
+      [-8, -34], [-19, -38]]);
+    box(blue, -13, -70, 27, 7);
+    shape(blue, [[-14, -64], [-10, -63], [-9, -38], [-17, -39]]);
+    shape(blue, [[14, -64], [10, -63], [9, -38], [17, -39]]);
+    box(gold, -13, -67, 27, 2);
+    box(gold, -1, -74, 3, 8);
+    box(gold, 0, -75, 3, 2);
+    for (const y of [-60, -56, -52, -48, -44, -40]) {
+      const edge = y <= -52 ? 14 : y <= -44 ? 15 : 16;
+      box(gold, -edge, y, edge - 8, 1);
+      box(gold, 9, y, edge - 8, 1);
+    }
+  }
 }
 
 function drawAccessory(box, shape, accessory, trim, ink) {
@@ -385,6 +446,21 @@ function drawAccessory(box, shape, accessory, trim, ink) {
         box(ink, x + 7, -56, 1, 4);
       }
       box(ink, -1, -55, 3, 1);
+      break;
+    case "court-layers":
+      shape("#b7716d", [[-11, -40], [-7, -41], [3, -28], [11, -40], [14, -37], [3, -23]]);
+      shape("#d7bc9d", [[-9, -39], [-7, -39], [3, -26], [11, -39], [12, -38], [3, -24]]);
+      box("#829477", -15, -18, 4, 2);
+      box("#aa79a4", -15, -15, 4, 2);
+      break;
+    case "white-collar":
+      shape("#e6d6bf", [[-10, -40], [-4, -38], [0, -32], [5, -38], [10, -40], [11, -37], [0, -29], [-11, -37]]);
+      box("#d8c6aa", -20, -18, 5, 3);
+      break;
+    case "royal-collar":
+      shape("#bd8e53", [[-13, -39], [-8, -41], [1, -33], [9, -41], [14, -39], [13, -34], [1, -27], [-12, -34]]);
+      shape("#508389", [[-10, -38], [-8, -39], [1, -32], [9, -39], [12, -37], [1, -29]]);
+      for (const x of [-8, -5, -2, 1, 4, 7, 10]) box("#e0bf73", x, -33 + Math.min(3, 4 - Math.abs(x - 1) / 3), 1, 2);
       break;
   }
 }
@@ -470,6 +546,36 @@ function drawProp(box, symbol) {
       box(rim, 19, -30, 4, 2);
       box(paper, 16, -25, 10, 5);
       box("#ca8257", 19, -16, 4, 2);
+      break;
+    case "palette":
+      box(rim, 13, -24, 15, 8);
+      box(gilt, 15, -25, 9, 10);
+      box("#bc7768", 16, -23, 2, 2);
+      box("#6d8e7b", 20, -24, 2, 2);
+      box(paper, 22, -20, 2, 2);
+      box(rim, 25, -29, 2, 10);
+      box("#a26564", 25, -30, 2, 3);
+      break;
+    case "armillary":
+      box(rim, 14, -25, 14, 12);
+      box(gilt, 15, -26, 12, 1);
+      box(gilt, 15, -14, 12, 1);
+      box(gilt, 15, -23, 1, 7);
+      box(gilt, 26, -23, 1, 7);
+      box(gilt, 20, -25, 2, 10);
+      box(paper, 16, -20, 10, 1);
+      box(rim, 18, -12, 6, 2);
+      break;
+    case "movie-camera":
+      box(rim, 14, -24, 12, 9);
+      box("#59676a", 15, -23, 10, 7);
+      box(rim, 26, -23, 3, 5);
+      box("#adbdba", 26, -22, 2, 3);
+      for (const x of [14, 21]) {
+        box(rim, x, -29, 5, 5);
+        box("#8b9996", x + 1, -28, 3, 3);
+      }
+      box(rim, 19, -15, 2, 4);
       break;
     case "coin":
     case "compass":
