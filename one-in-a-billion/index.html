@@ -8,17 +8,19 @@
   <title>One in a Billion · 亿中一人</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/art.css">
+  <link rel="stylesheet" href="css/market.css">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#home" aria-label="亿中一人首页">
+      <a class="brand" href="#home" data-view="home" aria-label="亿中一人首页">
         <span class="brand-mark">亿</span>
         <span><strong>亿中一人</strong><small>ONE IN A BILLION</small></span>
       </a>
       <nav class="desktop-nav" aria-label="主导航">
         <button class="nav-button active" data-view="home">旅程</button>
         <button class="nav-button" data-view="atlas">人物图鉴</button>
+        <button class="nav-button" data-view="market">卡包市场</button>
         <button class="nav-button" data-view="save">本地存档</button>
       </nav>
       <a class="hall-link" href="../index.html">← 游戏大厅</a>
@@ -48,6 +50,10 @@
             <button class="text-button" id="odds-open" type="button">查看当前抽取概率 →</button>
           </div>
           <div class="pack-grid" id="pack-grid"></div>
+          <div class="market-hint">
+            <span id="home-market-hint"></span>
+            <button class="text-button" data-view="market" type="button">前往卡包市场 →</button>
+          </div>
         </section>
 
         <section class="section-block recent-block">
@@ -92,6 +98,34 @@
         </nav>
       </section>
 
+      <section class="view" id="view-market" aria-labelledby="market-title">
+        <div class="market-head">
+          <div class="page-heading">
+            <h1 id="market-title">卡包市场</h1>
+            <p class="muted">用开包和回收获得的见闻币兑换卡包。</p>
+          </div>
+          <div class="market-balance">
+            <span>见闻币余额</span>
+            <strong>◈ <span id="market-coins">0</span></strong>
+          </div>
+        </div>
+        <article class="market-daily">
+          <span class="market-daily-icon" aria-hidden="true">✉</span>
+          <div>
+            <h2>每日补给</h2>
+            <p>免费领取 1 包日常见闻。</p>
+          </div>
+          <button class="button primary" id="market-free" type="button">免费领取</button>
+        </article>
+        <section class="section-block" aria-labelledby="market-offers-title">
+          <div class="section-heading market-offers-heading">
+            <h2 id="market-offers-title">今日卡包</h2>
+            <span class="market-reset">北京时间每日 00:00 刷新</span>
+          </div>
+          <div class="pack-grid" id="market-offers"></div>
+        </section>
+      </section>
+
       <section class="view" id="view-save" aria-labelledby="save-title">
         <div class="page-heading">
           <p class="eyebrow">YOUR JOURNEY, ON THIS DEVICE</p><h1 id="save-title">本地存档</h1>
@@ -110,7 +144,7 @@
           <article class="save-panel tip-panel">
             <div class="panel-icon">✦</div><h2>版本与补给</h2>
             <p class="muted">版本号连续点击 7 次，打开开发补给入口。发放的卡包会真实加入库存，并自动保存到本地。</p>
-            <button class="version-trigger" id="version-trigger" type="button" aria-label="版本号，连续点击七次开启隐藏补给">Alpha 1.1</button>
+            <button class="version-trigger" id="version-trigger" type="button" aria-label="版本号，连续点击七次开启隐藏补给">Alpha 1.2</button>
             <div class="save-meta" id="catalogue-size"></div>
           </article>
         </div>
@@ -121,6 +155,7 @@
     <nav class="mobile-nav" aria-label="主导航">
       <button class="nav-button active" data-view="home"><span>◇</span>旅程</button>
       <button class="nav-button" data-view="atlas"><span>▦</span>人物图鉴</button>
+      <button class="nav-button" data-view="market"><span>✧</span>卡包市场</button>
       <button class="nav-button" data-view="save"><span>▣</span>存档</button>
     </nav>
   </div>
@@ -150,7 +185,7 @@
     </form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <footer class="app-footer"><span>ONE IN A BILLION · ALPHA 1.1</span><span>一个人，也是一整个世界。</span></footer>
+  <footer class="app-footer"><span>ONE IN A BILLION · ALPHA 1.2</span><span>一个人，也是一整个世界。</span></footer>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

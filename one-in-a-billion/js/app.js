@@ -1,7 +1,8 @@
 import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js";
 import { effectiveOdds, experienceNeeded, grantPackSupply, processPackOpening, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js";
-import { commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState } from "./store.js";
+import { commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js";
 import { drawPortrait } from "./portrait.js";
+import { getMarket } from "./market.js";
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
@@ -10,17 +11,19 @@ const fmtYear=year=>year<0?`公元前 ${Math.abs(year)} 年`:`${year} 年`;
 const STATS=[ ["physical","体魄"],["intelligence","智识"],["happiness","心境"],["fame","影响"],["luck","机缘"],["appearance","风采"] ];
 const RANK={N:0,R:1,SR:2,SSR:3,UR:4};
 const ATLAS_PAGE_SIZE = 24;
+const MARKET_PACKS = new Map(PACKS.map(pack => [pack.id, pack]));
 
 let state,people=[],cards=[],activeView="home",atlasMode="people",selectedRecycle=new Set(),duplicateFilter=false;
 let activeDetail={personId:null,cardId:null};
 let busy=false,toastTimer,versionTimer,versionClicks=0;
 let atlasPage = 0;
+let displayedMarketDay;
 const personMap=()=>new Map(people.map(person=>[person.personId,person]));
 const cardSort=(a,b)=>b.obtainedAt-a.obtainedAt||String(b.cardId).localeCompare(String(a.cardId));
 
 async function boot(){
   try{
-    const saved=await loadGame();state=saved.state;people=saved.people;cards=saved.cards;
+    await loadSession();
     if(!people.length)people=[...HISTORICAL_PEOPLE];
     $("#catalogue-size").textContent=`人物库 · ${HISTORICAL_PEOPLE.length} 位历史人物`;
     bindUI();populateFilters();renderAll();
@@ -29,8 +32,40 @@ async function boot(){
   }
 }
 
+async function loadSession() {
+  const saved = await loadGame();
+  state = saved.state;
+  people = saved.people;
+  cards = saved.cards;
+}
+
+async function handleWriteError(error, fallback) {
+  if (error.code === "STALE_STATE") {
+    try {
+      await loadSession();
+      selectedRecycle.clear();
+      renderAll();
+      showToast("另一标签页更新了存档，已刷新进度。请重试。");
+      return;
+    } catch {
+      // Keep the original failure visible if refreshing also fails.
+    }
+  }
+  showToast(error.message || fallback);
+}
+
 function bindUI(){
-  $$('[data-view]').forEach(button=>button.addEventListener("click",()=>showView(button.dataset.view)));
+  $$("[data-view]").forEach(control => control.addEventListener("click", event => {
+    event.preventDefault();
+    showView(control.dataset.view);
+  }));
+  $("#market-free").addEventListener("click", () => exchangeMarketPack("free", PACKS[0].id));
+  $("#market-offers").addEventListener("click", event => {
+    const button = event.target.closest("[data-buy-pack]");
+    if (button) exchangeMarketPack("buy", button.dataset.buyPack);
+  });
+  window.addEventListener("focus", refreshMarketAtMidnight);
+  window.setInterval(refreshMarketAtMidnight, 15000);
   $$('[data-atlas-mode]').forEach(button=>button.addEventListener("click",()=>{atlasMode=button.dataset.atlasMode;selectedRecycle.clear();duplicateFilter=false;atlasPage=0;renderAtlas();}));
   const refreshFilter = () => { atlasPage = 0; renderAtlasGrid(); };
   $("#atlas-search").addEventListener("input",refreshFilter);
@@ -58,17 +93,30 @@ function bindUI(){
 function showView(view){
   activeView=view;
   $$(".view").forEach(section=>section.classList.toggle("active",section.id===`view-${view}`));
-  $$(".nav-button[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
+  $$(".nav-button[data-view]").forEach(button => {
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
   if(view==="atlas")renderAtlas();
+  if(view==="market")renderMarket();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function renderAll(){renderProfile();renderHome();if(activeView==="atlas")renderAtlas();}
+function renderAll(){
+  renderProfile();
+  renderHome();
+  if(activeView==="atlas")renderAtlas();
+  if(activeView==="market")renderMarket();
+}
 function renderProfile(){
   const need=experienceNeeded(state.level);$("#level-value").textContent=state.level;
   $("#xp-label").textContent=`${state.xp} / ${need} XP`;
   $("#xp-bar").style.width=`${Math.min(100,state.xp/need*100)}%`;
-  $("#coin-value").textContent=Number(state.coins||0).toLocaleString("zh-CN");
+  const coins = Number(state.coins || 0).toLocaleString("zh-CN");
+  $("#coin-value").textContent = coins;
+  $("#market-coins").textContent = coins;
   $("#discover-count").textContent=Object.keys(state.discovered||{}).length;
   $("#held-count").textContent=cards.length;
   $("#save-meta").textContent=`最近保存：${new Date(state.updatedAt||state.createdAt||Date.now()).toLocaleString("zh-CN",{dateStyle:"medium",timeStyle:"short"})} · 自动存档正常`;
@@ -83,6 +131,76 @@ function renderHome(){
     article.querySelector("[data-open-pack]").addEventListener("click",()=>openPack(pack));grid.append(article);
   }
   renderRecent();
+  renderMarketHint();
+}
+
+function renderMarketHint() {
+  $("#home-market-hint").textContent = getMarket(state).freeAvailable
+    ? "今日免费卡包待领取"
+    : "可用见闻币兑换卡包";
+}
+
+function renderMarket() {
+  const market = getMarket(state);
+  displayedMarketDay = market.day;
+  const freeButton = $("#market-free");
+  freeButton.textContent = market.freeAvailable ? "免费领取" : "今日已领取";
+  freeButton.disabled = busy || !market.freeAvailable;
+
+  const offers = $("#market-offers");
+  offers.replaceChildren();
+  for (const offer of market.offers) {
+    const pack = MARKET_PACKS.get(offer.packId);
+    const soldOut = offer.remaining === 0;
+    const canAfford = state.coins >= offer.price;
+    const enabled = !soldOut && canAfford && !busy;
+    const price = `◈ ${offer.price}`;
+    const label = soldOut ? "今日售罄" : canAfford ? `${price} 兑换 1 包` : `${price} · 见闻币不足`;
+    const card = document.createElement("article");
+    card.className = "pack-card";
+    card.dataset.pack = pack.id;
+    card.style.setProperty("--pack-color", pack.color);
+    card.innerHTML = `
+      <div class="pack-top">
+        <span class="pack-icon" aria-hidden="true">${pack.icon}</span>
+        <span class="pack-count">剩余 ${offer.remaining} 包</span>
+      </div>
+      <h3>${esc(pack.name)}</h3>
+      <p class="pack-desc">${esc(pack.subtitle)}</p>
+      <div class="pack-meta"><span>${pack.cards} 张卡</span><span>${pack.xp} XP</span></div>
+      <button class="button ${enabled ? "primary" : "secondary"}" data-buy-pack="${pack.id}"
+        type="button" ${enabled ? "" : "disabled"}>${label}</button>`;
+    offers.append(card);
+  }
+}
+
+function refreshMarketAtMidnight() {
+  if (!state || busy) return;
+  renderMarketHint();
+  if (activeView === "market" && getMarket(state).day !== displayedMarketDay) renderMarket();
+}
+
+async function exchangeMarketPack(action, packId) {
+  if (busy) return;
+  const pack = MARKET_PACKS.get(packId);
+  const day = displayedMarketDay;
+  busy = true;
+  $("#market-free").disabled = true;
+  $$("[data-buy-pack]").forEach(button => { button.disabled = true; });
+  try {
+    state = await transactMarket({action, packId, day, expectedUpdatedAt: state.updatedAt});
+    const verb = action === "free" ? "已领取" : "已兑换";
+    showToast(`${verb} 1 包「${pack.name}」，可在旅程中打开。`);
+  } catch (error) {
+    await handleWriteError(error, "卡包兑换失败，请重试。");
+  } finally {
+    busy = false;
+    renderAll();
+    if (activeView === "market" && action === "buy") {
+      const button = $(`[data-buy-pack="${packId}"]`);
+      if (button && !button.disabled) button.focus({preventScroll: true});
+    }
+  }
 }
 
 function renderRecent(){
@@ -193,11 +311,13 @@ async function openPack(pack){
   busy=true;renderHome();
   try{
     const result=processPackOpening(state,people,pack);
-    await commitOpen({state:result.state,people:result.newPeople,cards:result.newCards});
-    state=result.state;people.push(...result.newPeople);cards.push(...result.newCards);
+    state=await commitOpen({
+      state:result.state,people:result.newPeople,cards:result.newCards,expectedUpdatedAt:state.updatedAt,
+    });
+    people.push(...result.newPeople);cards.push(...result.newCards);
     renderAll();showResults(pack,result.encounters,result.levelUps,result.gainedCoins);
-  }catch(error){showToast(`开包失败：${error.message||"存档写入失败"}`);}
-  finally{busy=false;renderHome();renderProfile();renderAtlasGrid();}
+  }catch(error){await handleWriteError(error, "开包失败，存档未写入。");}
+  finally{busy=false;renderAll();}
 }
 
 function showResults(pack,encounters,levelUps,coins){
@@ -235,16 +355,27 @@ async function recycleSelected(){
   if(!window.confirm(`将回收 ${selected.length} 张重复卡（${detail}），获得 ◈ ${sum} 见闻币。收藏卡、锁定卡和每个年龄版本的首张卡都会保留。继续吗？`))return;
   busy=true;$("#recycle-selected").disabled=true;
   try{
-    const result=await recycleAtomically(ids);state=result.state;const removed=new Set(result.removed);cards=cards.filter(card=>!removed.has(card.cardId));selectedRecycle.clear();duplicateFilter=false;
+    const result=await recycleAtomically(ids,{expectedUpdatedAt:state.updatedAt});state=result.state;const removed=new Set(result.removed);cards=cards.filter(card=>!removed.has(card.cardId));selectedRecycle.clear();duplicateFilter=false;
     renderProfile();renderHome();renderAtlas();showToast(`已回收 ${result.removed.length} 张重复卡，获得 ◈ ${result.coins} 见闻币。`);
-  }catch(error){showToast(`回收失败：${error.message||"存档写入失败"}`);}
+  }catch(error){await handleWriteError(error, "回收失败，存档未写入。");}
   finally{busy=false;renderAtlasGrid();}
 }
 
 async function toggleCard(card,key){
-  const next={...card,[key]:!card[key]};
-  try{await saveCard(next);cards=cards.map(existing=>existing.cardId===card.cardId?next:existing);renderAtlasGrid();renderRecent();showToast(key==="favorite"?(next.favorite?"已加入收藏":"已取消收藏"):(next.locked?"卡牌已锁定，不会进入批量回收":"已解除锁定"));}
-  catch(error){showToast(`无法更新卡牌：${error.message}`);}
+  if (busy) return;
+  busy = true;
+  try {
+    const saved = await saveCard({...card, [key]: !card[key]}, {flag: key, expectedUpdatedAt: state.updatedAt});
+    state = saved.state;
+    cards = cards.map(existing => existing.cardId === card.cardId ? saved.card : existing);
+    if (key === "favorite") showToast(saved.card.favorite ? "已加入收藏" : "已取消收藏");
+    else showToast(saved.card.locked ? "卡牌已锁定" : "已解除锁定");
+  } catch (error) {
+    await handleWriteError(error, "无法更新卡牌。");
+  } finally {
+    busy = false;
+    renderAll();
+  }
 }
 
 function openCardDetail(cardId){const card=cards.find(c=>c.cardId===cardId);const person=card&&personMap().get(card.personId);if(person)openDetail(person,card);}
@@ -295,9 +426,9 @@ async function giveSupply(event){
   if(amount>1000&&!window.confirm(`即将补给 ${amount.toLocaleString()} 个「${pack.name}」卡包。补给会写入本地存档。继续吗？`))return;
   busy=true;
   $("#supply-submit").disabled=true;
-  try{const next=grantPackSupply(state,pack.id,amount);await saveState(next);state=next;$("#supply-dialog").close();renderProfile();renderHome();showToast(`已将 ${amount.toLocaleString()} 个「${pack.name}」包加入库存。`);}
-  catch(error){showToast(`补给失败：${error.message||"无法保存存档"}`);}
-  finally{busy=false;$("#supply-submit").disabled=false;}
+  try{const next=grantPackSupply(state,pack.id,amount);state=await saveState(next,{expectedUpdatedAt:state.updatedAt});$("#supply-dialog").close();showToast(`已将 ${amount.toLocaleString()} 个「${pack.name}」包加入库存。`);}
+  catch(error){await handleWriteError(error, "补给失败，存档未写入。");}
+  finally{busy=false;$("#supply-submit").disabled=false;renderAll();}
 }
 
 async function downloadSave(){
@@ -310,13 +441,12 @@ async function importSave(event){
   try{
     const snapshot=prepareSnapshot(JSON.parse(await file.text()));
     if(!window.confirm(`将导入 ${snapshot.people.length} 份人物档案、${snapshot.cards.length} 张卡牌，并替换当前本地存档。是否继续？`))return;
-    await replaceSnapshot(snapshot);
-    const saved=await loadGame();
-    state=saved.state;people=saved.people;cards=saved.cards;
+    await replaceSnapshot(snapshot, {expectedUpdatedAt:state.updatedAt});
+    await loadSession();
     selectedRecycle.clear();atlasPage=0;
     renderAll();showToast("存档已恢复。");
-  }catch(error){showToast(`导入失败：${error.message||"无法读取这个存档"}`);}
-  finally{busy=false;renderAtlasGrid();}
+  }catch(error){await handleWriteError(error, "导入失败，无法读取这个存档。");}
+  finally{busy=false;renderAll();}
 }
 
 function showToast(message){const toast=$("#toast");toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3100);}

@@ -20,4 +20,4 @@ const server=http.createServer(async(request,response)=>{
     response.writeHead(error.code==="ENOENT"?404:400,{"Content-Type":"text/plain; charset=utf-8"});response.end("Not found");
   }
 });
-server.listen(4173,"127.0.0.1",()=>console.log("亿中一人 Alpha 1.1: http://localhost:4173/"));
+server.listen(4173,"127.0.0.1",()=>console.log("亿中一人: http://127.0.0.1:4173/"));

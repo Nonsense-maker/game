@@ -1,5 +1,6 @@
 import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js";
 import { recyclableCards, recyclingReward } from "./engine.js";
+import { applyMarketAction, isValidMarketRecord } from "./market.js";
 
 const DB_NAME = "one-in-a-billion-alpha1";
 const DB_VERSION = 1;
@@ -34,6 +35,54 @@ export function freshState() {
   return {key:"player",schemaVersion:1,level:1,xp:0,totalXP:0,coins:0,inventory:{daily:4,journey:2,archive:1,epic:1,legend:1},discovered:{},openedPacks:0,history:[],createdAt:Date.now(),updatedAt:Date.now()};
 }
 
+function staleState() {
+  return Object.assign(new Error("存档已在另一个标签页更新，请确认当前进度后再试。"), { code: "STALE_STATE" });
+}
+
+async function mutatePlayer({ stores = [], expectedUpdatedAt, read, change }) {
+  const db = await openDatabase();
+  const tx = db.transaction(["state", ...stores], "readwrite");
+  const done = transactionDone(tx);
+  const stateStore = tx.objectStore("state");
+  const requests = [stateStore.get("player")];
+  if (read) requests.push(read(tx));
+
+  let pending = requests.length;
+  let update;
+  let failure;
+  const values = [];
+  for (const [index, request] of requests.entries()) {
+    request.onsuccess = () => {
+      values[index] = request.result;
+      if (--pending > 0) return;
+
+      // Queue writes in the read request callback so the transaction is still active in Safari.
+      try {
+        const [current, records] = values;
+        if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== current?.updatedAt) {
+          throw staleState();
+        }
+        const { state, value } = change(current, records, tx);
+        const priorTime = Number.isSafeInteger(current?.updatedAt) ? current.updatedAt : 0;
+        const saved = { ...state, key: "player", updatedAt: Math.max(Date.now(), priorTime + 1) };
+        stateStore.put(saved);
+        update = { state: saved, value };
+      } catch (error) {
+        failure = error;
+        tx.abort?.();
+      }
+    };
+  }
+
+  try {
+    await done;
+  } catch (error) {
+    throw failure || error;
+  }
+  if (failure) throw failure;
+  return update;
+}
+
 export async function loadGame() {
   const db=await openDatabase();
   const tx=db.transaction(["state","people","cards"],"readonly");
@@ -47,9 +96,12 @@ export async function loadGame() {
   state.discovered=state.discovered||{};
   if(!storedState){
     const seedTx=db.transaction(["state","people"],"readwrite");
-    seedTx.objectStore("state").put(state);
+    const players=seedTx.objectStore("state");
+    const pending=players.get("player");
+    pending.onsuccess=()=>{if(!pending.result)players.put(state);};
     for(const person of HISTORICAL_PEOPLE)seedTx.objectStore("people").put(person);
     await transactionDone(seedTx);
+    if(pending.result)return loadGame();
   }else{
     // New catalogue entries can be added without overwriting a player's local history.
     const seedTx=db.transaction("people","readwrite");
@@ -61,38 +113,79 @@ export async function loadGame() {
   return {state,people:[...currentPeople.values()],cards};
 }
 
-export async function commitOpen({state,people=[],cards=[]}) {
-  const db=await openDatabase();
-  const tx=db.transaction(["state","people","cards"],"readwrite");
-  tx.objectStore("state").put({...state,updatedAt:Date.now()});
-  for(const person of people)tx.objectStore("people").put(person);
-  for(const card of cards)tx.objectStore("cards").put(card);
-  await transactionDone(tx);
+export async function commitOpen({ state, people = [], cards = [], expectedUpdatedAt }) {
+  const saved = await mutatePlayer({
+    stores: ["people", "cards"],
+    expectedUpdatedAt,
+    change(_current, _records, tx) {
+      const peopleStore = tx.objectStore("people");
+      const cardStore = tx.objectStore("cards");
+      for (const person of people) peopleStore.put(person);
+      for (const card of cards) cardStore.put(card);
+      return { state };
+    },
+  });
+  return saved.state;
 }
 
-export async function saveState(state) {
-  const db=await openDatabase();const tx=db.transaction("state","readwrite");
-  tx.objectStore("state").put({...state,updatedAt:Date.now()});await transactionDone(tx);
+export async function saveState(state, { expectedUpdatedAt } = {}) {
+  const saved = await mutatePlayer({ expectedUpdatedAt, change: () => ({ state }) });
+  return saved.state;
 }
 
-export async function saveCard(card) {
-  const db=await openDatabase();const tx=db.transaction("cards","readwrite");
-  tx.objectStore("cards").put(card);await transactionDone(tx);
+export async function transactMarket({ action, packId, day, now, expectedUpdatedAt } = {}) {
+  const saved = await mutatePlayer({
+    expectedUpdatedAt,
+    change(state) {
+      if (!state) throw new Error("请先加载本地存档。");
+      return { state: applyMarketAction(state, { action, packId, day, now }) };
+    },
+  });
+  return saved.state;
 }
 
-export async function recycleAtomically(cardIds) {
-  const db=await openDatabase();
-  const tx=db.transaction(["state","cards"],"readwrite");
-  const cardStore=tx.objectStore("cards"),stateStore=tx.objectStore("state");
-  const [allCards,state]=await Promise.all([requestValue(cardStore.getAll()),requestValue(stateStore.get("player"))]);
-  const selected=new Set(cardIds);
-  const actual=recyclableCards(allCards).filter(card=>selected.has(card.cardId));
-  let coins=0;
-  for(const card of actual){coins+=recyclingReward(card.rarity);cardStore.delete(card.cardId);}
-  const nextState={...state,coins:(state?.coins||0)+coins,updatedAt:Date.now()};
-  stateStore.put(nextState);
-  await transactionDone(tx);
-  return {state:nextState,removed:actual.map(card=>card.cardId),coins};
+export async function saveCard(card, { flag, expectedUpdatedAt } = {}) {
+  const saved = await mutatePlayer({
+    stores: ["cards"],
+    expectedUpdatedAt,
+    read: tx => tx.objectStore("cards").get(card.cardId),
+    change(state, current, tx) {
+      if (!state || !current) throw staleState();
+      const updated = { ...current };
+      for (const key of (flag ? [flag] : ["favorite", "locked"])) {
+        if ((key === "favorite" || key === "locked") && typeof card[key] === "boolean") {
+          updated[key] = card[key];
+        }
+      }
+      tx.objectStore("cards").put(updated);
+      return { state, value: updated };
+    },
+  });
+  return { state: saved.state, card: saved.value };
+}
+
+export async function recycleAtomically(cardIds, { expectedUpdatedAt } = {}) {
+  const selected = new Set(cardIds);
+  const saved = await mutatePlayer({
+    stores: ["cards"],
+    expectedUpdatedAt,
+    read: tx => tx.objectStore("cards").getAll(),
+    change(state, allCards, tx) {
+      if (!state) throw staleState();
+      const cardStore = tx.objectStore("cards");
+      const actual = recyclableCards(allCards).filter(card => selected.has(card.cardId));
+      let coins = 0;
+      for (const card of actual) {
+        coins += recyclingReward(card.rarity);
+        cardStore.delete(card.cardId);
+      }
+      return {
+        state: { ...state, coins: (state.coins || 0) + coins },
+        value: { removed: actual.map(card => card.cardId), coins },
+      };
+    },
+  });
+  return { state: saved.state, ...saved.value };
 }
 
 export async function exportSnapshot() {
@@ -119,6 +212,9 @@ export function prepareSnapshot(snapshot) {
       ![player.xp, player.totalXP, player.coins, player.openedPacks].every(integer) ||
       !PACKS.every(pack => integer(inventory[pack.id]))) {
     throw new Error("存档的玩家进度字段无效。");
+  }
+  if (!isValidMarketRecord(player.market)) {
+    throw new Error("存档的市场购买记录无效。");
   }
 
   const people = new Map(HISTORICAL_PEOPLE.map(person => [person.personId, person]));
@@ -158,12 +254,19 @@ export function prepareSnapshot(snapshot) {
   return { ...snapshot, state: { ...player, discovered: Object.fromEntries(discovered) }, people: [...people.values()] };
 }
 
-export async function replaceSnapshot(snapshot) {
-  const db=await openDatabase();const tx=db.transaction(["state","people","cards"],"readwrite");
-  const peopleStore=tx.objectStore("people"),cardsStore=tx.objectStore("cards");
-  peopleStore.clear();cardsStore.clear();
-  tx.objectStore("state").put({...snapshot.state,key:"player",updatedAt:Date.now()});
-  for(const person of snapshot.people)peopleStore.put(person);
-  for(const card of snapshot.cards)cardsStore.put(card);
-  await transactionDone(tx);
+export async function replaceSnapshot(snapshot, { expectedUpdatedAt } = {}) {
+  const saved = await mutatePlayer({
+    stores: ["people", "cards"],
+    expectedUpdatedAt,
+    change(_current, _records, tx) {
+      const peopleStore = tx.objectStore("people");
+      const cardsStore = tx.objectStore("cards");
+      peopleStore.clear();
+      cardsStore.clear();
+      for (const person of snapshot.people) peopleStore.put(person);
+      for (const card of snapshot.cards) cardsStore.put(card);
+      return { state: snapshot.state };
+    },
+  });
+  return saved.state;
 }

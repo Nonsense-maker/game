@@ -1,0 +1,120 @@
+.market-hint,
+.market-head,
+.market-daily {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.market-hint {
+  justify-content: space-between;
+  margin-top: 12px;
+  color: var(--green-dark);
+  font-size: 12px;
+}
+
+.market-head {
+  justify-content: space-between;
+  margin: 12px 0 22px;
+}
+
+.market-head .page-heading {
+  margin: 0;
+}
+
+.market-balance {
+  display: grid;
+  gap: 4px;
+  min-width: 110px;
+  padding: 10px 14px;
+  border: 1px solid #e0dfd5;
+  border-radius: 12px;
+  background: #fff;
+  text-align: right;
+}
+
+.market-balance > span {
+  color: #63695f;
+  font-size: 11px;
+}
+
+.market-balance > strong {
+  color: #846022;
+  font-size: 20px;
+}
+
+.market-daily {
+  padding: 16px;
+  border: 1px solid #d6e2d9;
+  border-radius: 15px;
+  background: #e8f0e9;
+}
+
+.market-daily-icon {
+  display: grid;
+  flex: 0 0 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--green);
+  color: white;
+  font-size: 25px;
+}
+
+.market-daily h2,
+.market-daily p {
+  margin: 0;
+}
+
+.market-daily h2 {
+  color: var(--green-dark);
+  font-size: 16px;
+}
+
+.market-daily p {
+  margin-top: 4px;
+  color: #495a4e;
+  font-size: 12px;
+}
+
+.market-daily .button {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.market-daily .button:disabled {
+  background: #d8e2da;
+  color: #37463b;
+  opacity: 1;
+}
+
+.market-offers-heading {
+  margin-top: 28px;
+}
+
+.market-reset {
+  color: #62675e;
+  font-size: 11px;
+  text-align: right;
+}
+
+#market-offers .pack-meta {
+  margin-bottom: 10px;
+}
+
+#market-offers .button:disabled {
+  background: #eceeea;
+  color: #586156;
+  opacity: 1;
+}
+
+@media (max-width: 650px) {
+  .mobile-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .market-hint, .market-daily { gap: 10px; }
+  .market-head { margin-top: 6px; gap: 8px; }
+  .market-daily { padding: 12px; }
+  .market-daily-icon { flex-basis: 32px; height: 34px; font-size: 19px; }
+  .market-daily h2 { font-size: 14px; }
+  .market-daily p { font-size: 11px; }
+  .market-balance { min-width: 80px; padding: 8px; }
+}

@@ -24,6 +24,8 @@ const CLOTHES = [
   ["#223f39", "#497160", "#6d9b7d"], ["#313751", "#516b91", "#809caa"],
   ["#512f3f", "#8e4f55", "#b97870"], ["#533f35", "#997143", "#bc965e"],
   ["#40374f", "#715b86", "#9a78a4"], ["#3d4c32", "#69724e", "#8e9860"],
+  ["#775744", "#c5a785", "#e6d5b3"], ["#5c3b34", "#b65f35", "#ec9955"],
+  ["#26413c", "#477663", "#9ab788"], ["#433241", "#9e4665", "#df89a1"],
 ];
 const FRAME = {
   N: ["#3e4846", "#9da89f", "#d9e2d7"],
@@ -53,6 +55,40 @@ const PORTRAIT_DETAILS = {
   "real-bessie-coleman": { hair: "cap", garment: 3, skin: 4, symbol: "compass" },
   "real-hypatia": { hair: "long", garment: 4, skin: 2, symbol: "orb" },
   "real-pachacuti": { hair: "crown", garment: 2, skin: 1, symbol: "sun" },
+  // Portrait references include Nobel Prize, NASA, Leiden Libraries and the Library of Congress.
+  "real-tagore": {
+    hair: "long", garment: 3, skin: 1, beard: "full", symbol: "book", careerAge: 17,
+  },
+  "real-kalpana-chawla": {
+    hair: "bob", garment: 1, careerGarment: 7, skin: 1, accessory: "flight-patch",
+    symbol: "shuttle", careerAge: 32,
+  },
+  "real-kartini": {
+    hair: "knot", garment: 6, skin: 1, accessory: "woven-edge", symbol: "letter", careerAge: 19,
+  },
+  "real-liliuokalani": {
+    hair: "flowers", garment: 4, skin: 1, accessory: "sash", accessoryAge: 52,
+    symbol: "score", careerAge: 28,
+  },
+  // Tupaia's chart provides the visual cue, while the likeness and clothing are interpretive.
+  "real-tupaia": { hair: "knot", garment: 3, skin: 4, symbol: "chart", careerAge: 18 },
+  "real-gabriela-mistral": {
+    hair: "swept", garment: 1, skin: 2, accessory: "shawl", symbol: "book", careerAge: 16,
+  },
+  "real-santos-dumont": {
+    hair: "straw-hat", garment: 6, skin: 2, symbol: "biplane", careerAge: 24,
+  },
+  "real-wangari-maathai": {
+    hair: "wrap", headwearColor: "#527974", garment: 8, skin: 5, accessory: "woven-edge",
+    symbol: "seedling", careerAge: 37,
+  },
+  "real-miriam-makeba": {
+    hair: "short-curls", garment: 9, skin: 5, accessory: "earrings", symbol: "microphone", careerAge: 20,
+  },
+  "real-katherine-johnson": {
+    hair: "short-curls", garment: 2, skin: 4, accessory: "glasses", accessoryAge: 35,
+    symbol: "orbit", careerAge: 35,
+  },
 };
 
 function hash(value) {
@@ -173,17 +209,22 @@ function propFor(person) {
 function figure(context, person, details, appearance, age) {
   const child = age < 13;
   const senior = age >= 58;
+  const inCareer = age >= (details.careerAge ?? 13);
+  const accessory = age >= (details.accessoryAge ?? details.careerAge ?? 13) ? details.accessory : null;
   const scale = age < 6 ? .67 : child ? .81 : 1;
   context.save();
   context.translate(48, 99);
   context.scale(scale, scale);
   const { box, shape } = pixels(context);
   const [shade, mid, light] = SKIN[details.skin ?? appearance(6)];
-  const [darkCoat, coat, coatTrim] = CLOTHES[details.garment ?? appearance(6)];
+  const garment = inCareer ? details.careerGarment ?? details.garment : details.garment;
+  const [darkCoat, coat, coatTrim] = CLOTHES[garment ?? appearance(6)];
   const hairColor = HAIR[appearance(HAIR.length)];
   const hair = senior ? "#c1ac99" : hairColor;
   const eyesWide = 2 + appearance(2);
-  const hairStyle = child && /crown|cap/.test(details.hair) ? "crop" : details.hair || ["crop", "long", "curls", "knot"][appearance(4)];
+  const hairStyle = /^(crown|cap|straw-hat)$/.test(details.hair) && !inCareer
+    ? "crop"
+    : details.hair || ["crop", "long", "curls", "knot"][appearance(4)];
   const ink = "#332c2f";
   const shoulder = child ? 15 : 19;
 
@@ -202,7 +243,7 @@ function figure(context, person, details, appearance, age) {
   box(mid, 16, -15, 5, 4);
   box(shade, -5, -47, 10, 9);
 
-  if (hairStyle === "long" || hairStyle === "curls" || hairStyle === "flowers") {
+  if (["long", "curls", "flowers", "bob"].includes(hairStyle)) {
     shape(ink, [[-10, -68], [10, -68], [14, -60], [15, -44], [11, -40], [-12, -40], [-15, -47], [-14, -60]]);
     box(hair, -13, -62, 26, 19);
     box(hairColor, -13, -50, 3, 9);
@@ -226,22 +267,28 @@ function figure(context, person, details, appearance, age) {
   box(light, -1, -53, 1, 3);
   box("#74453e", -2, -47, 4, 1);
 
-  drawHair(box, shape, hairStyle, hair, hairColor, ink, age);
+  drawHair(box, shape, hairStyle, hair, hairColor, ink, age, details.headwearColor);
   if (!child && age > 22 && details.beard) {
     box(hair, -7, -45, 14, 3);
     box(hair, -4, -43, 8, senior ? 7 : 3);
     box(hairColor, -3, -45, 6, 1);
     box("#74453e", -2, -46, 4, 1);
+    if (details.beard === "full" && age >= 34) {
+      shape(hair, [[-10, -53], [-7, -45], [7, -45], [10, -53], [11, -43], [6, -34], [0, -29], [-7, -34], [-11, -42]]);
+      shape(senior ? "#e8dcba" : hairColor, [[-7, -43], [0, -38], [6, -43], [4, -35], [0, -32]]);
+    }
   }
   if (senior) {
     box(shade, -8, -53, 3, 1);
     box(shade, 5, -53, 3, 1);
   }
-  drawProp(box, child ? "lantern" : details.symbol || propFor(person));
+  drawAccessory(box, shape, accessory, coatTrim, ink);
+  const symbol = inCareer ? details.symbol || propFor(person) : child ? "lantern" : "book";
+  drawProp(box, symbol);
   context.restore();
 }
 
-function drawHair(box, shape, style, hair, shadow, ink, age) {
+function drawHair(box, shape, style, hair, shadow, ink, age, headwearColor) {
   shape(hair, [[-13, -60], [-13, -66], [-8, -70], [9, -70], [13, -65], [12, -58], [9, -62], [7, -65], [1, -65], [-3, -62], [-10, -63], [-11, -59]]);
   if (style === "knot" && age >= 10) {
     box(ink, -4, -77, 8, 8);
@@ -263,7 +310,7 @@ function drawHair(box, shape, style, hair, shadow, ink, age) {
     }
   }
   if (style === "wrap") {
-    shape("#ded0a7", [[-14, -66], [-10, -71], [-4, -72], [10, -72], [14, -68], [14, -63], [-13, -61]]);
+    shape(headwearColor || "#ded0a7", [[-14, -66], [-10, -71], [-4, -72], [10, -72], [14, -68], [14, -63], [-13, -61]]);
     box("#b29d79", -13, -64, 26, 2);
     box("#efe2b9", -9, -70, 17, 2);
   }
@@ -278,6 +325,67 @@ function drawHair(box, shape, style, hair, shadow, ink, age) {
     box("#bb8d52", -16, -74, 32, 3);
     box("#dfb571", -16, -73, 32, 1);
     for (const x of [-15, -12, 11, 14]) box("#d8ae6e", x, -71, 1, 8);
+  }
+  if (style === "straw-hat") {
+    shape("#ad8457", [[-12, -68], [-9, -77], [7, -77], [11, -73], [12, -68]]);
+    box("#e6d1a0", -8, -76, 15, 4);
+    box("#4c3c3a", -11, -71, 23, 3);
+    box("#d4b785", -16, -68, 33, 3);
+    box("#ac855d", -13, -65, 28, 1);
+  }
+  if (style === "bob") {
+    box(hair, -13, -65, 3, 15);
+    box(hair, 10, -63, 4, 15);
+    box(shadow, -13, -49, 4, 3);
+    box(shadow, 10, -47, 4, 2);
+  }
+  if (style === "short-curls") {
+    for (const [x, y] of [[-13, -66], [-9, -70], [-4, -72], [1, -72], [6, -70], [10, -66]]) {
+      box(ink, x, y, 5, 4);
+      box(hair, x + 1, y, 4, 3);
+    }
+  }
+  if (style === "swept") {
+    shape(hair, [[-14, -63], [-13, -69], [-4, -73], [5, -72], [13, -68], [13, -58],
+      [10, -56], [9, -64], [6, -68], [2, -67], [-5, -62], [-12, -58]]);
+    shape(shadow, [[-11, -65], [-4, -70], [5, -71], [2, -68], [-5, -65]]);
+  }
+}
+
+function drawAccessory(box, shape, accessory, trim, ink) {
+  switch (accessory) {
+    case "flight-patch":
+      box("#354754", -10, -36, 7, 6);
+      box("#deebe2", -9, -35, 2, 2);
+      box("#edc77e", 4, -33, 7, 2);
+      break;
+    case "woven-edge":
+      for (const x of [-15, 13]) {
+        box(trim, x, -32, 2, 19);
+        for (const y of [-30, -26, -22, -18]) box("#a8785f", x, y, 2, 1);
+      }
+      break;
+    case "sash":
+      shape("#6ba49b", [[-13, -37], [-8, -40], [13, -14], [13, -7], [9, -10]]);
+      box("#eccf98", 6, -18, 4, 4);
+      break;
+    case "shawl":
+      shape("#b2a1b4", [[-17, -32], [-9, -42], [-5, -37], [12, -14], [11, -7], [-5, -18]]);
+      box("#d7c7c1", -11, -36, 3, 3);
+      break;
+    case "earrings":
+      box("#e2ba71", -13, -50, 2, 5);
+      box("#e2ba71", 11, -50, 2, 5);
+      break;
+    case "glasses":
+      for (const x of [-9, 2]) {
+        box(ink, x, -57, 8, 1);
+        box(ink, x, -52, 8, 1);
+        box(ink, x, -56, 1, 4);
+        box(ink, x + 7, -56, 1, 4);
+      }
+      box(ink, -1, -55, 3, 1);
+      break;
   }
 }
 
@@ -309,6 +417,59 @@ function drawProp(box, symbol) {
       box("#bad1bd", 16, -20, 9, 7);
       box("#6d9a85", 17, -17, 7, 3);
       box("#ecdfb7", 17, -19, 2, 3);
+      break;
+    case "letter":
+    case "score":
+    case "chart":
+    case "orbit":
+      box(rim, 12, -25, 16, 12);
+      box(paper, 13, -24, 14, 10);
+      if (symbol === "letter") {
+        for (const [x, y] of [[14, -23], [17, -22], [20, -21], [23, -22]]) box(gilt, x, y, 3, 1);
+        box("#b46054", 19, -19, 3, 3);
+      } else if (symbol === "score") {
+        for (const y of [-22, -20, -18, -16]) box(gilt, 15, y, 10, 1);
+        box(rim, 17, -19, 2, 2);
+        box(rim, 19, -23, 1, 5);
+        box(rim, 22, -17, 2, 2);
+        box(rim, 24, -21, 1, 5);
+      } else {
+        const curveColor = symbol === "orbit" ? "#4a7480" : "#9a7350";
+        for (const [x, y] of [[15, -17], [17, -19], [20, -21], [23, -22]]) box(curveColor, x, y, 3, 1);
+        box(rim, 22, -18, 2, 2);
+        box(rim, 16, -22, 1, 1);
+      }
+      break;
+    case "seedling":
+      box(rim, 15, -20, 12, 7);
+      box("#ac785b", 16, -19, 10, 5);
+      box("#749456", 20, -30, 2, 11);
+      box("#a5bb75", 16, -29, 5, 3);
+      box("#8ba35b", 22, -32, 5, 4);
+      box("#cbcd8f", 25, -32, 2, 1);
+      break;
+    case "microphone":
+      box(rim, 19, -27, 4, 14);
+      box("#887f86", 20, -26, 2, 12);
+      box(rim, 17, -33, 8, 7);
+      box("#b5acaa", 18, -32, 6, 4);
+      box("#6f6971", 18, -30, 6, 1);
+      break;
+    case "biplane":
+      box(rim, 12, -26, 17, 3);
+      box(paper, 13, -25, 15, 1);
+      box(rim, 15, -21, 14, 3);
+      box(gilt, 16, -20, 12, 1);
+      box(rim, 17, -24, 1, 6);
+      box(rim, 24, -24, 1, 6);
+      box(rim, 19, -17, 6, 2);
+      break;
+    case "shuttle":
+      box(rim, 18, -33, 6, 16);
+      box(paper, 19, -32, 4, 12);
+      box(rim, 19, -30, 4, 2);
+      box(paper, 16, -25, 10, 5);
+      box("#ca8257", 19, -16, 4, 2);
       break;
     case "coin":
     case "compass":
