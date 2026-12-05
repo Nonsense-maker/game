@@ -24,6 +24,7 @@ let atlasPage = 0;
 let displayedMarketDay;
 let batchPack = null;
 let currentReveal = null;
+let quickPackId = null;
 const personMap=()=>new Map(people.map(person=>[person.personId,person]));
 const cardSort=(a,b)=>b.obtainedAt-a.obtainedAt||String(b.cardId).localeCompare(String(a.cardId));
 
@@ -100,6 +101,15 @@ function bindUI(){
   });
   $("#batch-amount").addEventListener("input", updateBatchSummary);
   $("#batch-form").addEventListener("submit", submitBatch);
+  if ($("#quick-open")) {
+    $("#quick-open").addEventListener("click", openQuickPack);
+    $("#quick-pack-select").addEventListener("change", event => {
+      quickPackId = event.target.value;
+      renderQuickOpen();
+    });
+    $("#quick-qty").addEventListener("change", renderQuickOpen);
+  }
+  $("#home-recent")?.addEventListener("toggle", renderRecent);
   $$('[data-close-dialog]').forEach(button=>button.addEventListener("click",()=>button.closest("dialog").close()));
   ["detail-dialog","result-dialog","odds-dialog","supply-dialog","batch-dialog"].forEach(id=>$("#"+id).addEventListener("click",event=>{if(event.target.id===id)event.target.close();}));
   $("#result-content").addEventListener("click", resultClick);
@@ -148,6 +158,7 @@ function renderProfile(){
 }
 
 function renderHome(){
+  renderQuickOpen();
   const grid=$("#pack-grid");grid.replaceChildren();
   for(const pack of ALL_PACKS){
     const count=state.inventory?.[pack.id]||0;
@@ -173,6 +184,48 @@ function renderHome(){
   }
   renderRecent();
   renderMarketHint();
+}
+
+function quickQuantity(stock) {
+  return Math.min(stock, $("#quick-qty").value === "10" ? MAX_OPEN_PACKS : 1);
+}
+
+function renderQuickOpen() {
+  if (!$("#quick-open")) return;
+  const available = ALL_PACKS.filter(pack => state.inventory[pack.id] > 0);
+  const pack = available.find(item => item.id === quickPackId) ?? available[0];
+  quickPackId = pack?.id ?? null;
+  const chooser = $("#quick-pack-select");
+  chooser.replaceChildren(...available.map(item => new Option(
+    `${item.name} · 库存 ${state.inventory[item.id]} 包`, item.id,
+  )));
+  if (pack) chooser.value = pack.id;
+  chooser.disabled = !pack || busy;
+  $("#quick-qty").disabled = !pack || busy;
+  const art = $("#quick-pack-art");
+  art.dataset.pack = pack?.id ?? "";
+  art.textContent = pack?.icon ?? "◇";
+  art.style.setProperty("--pack-color", pack?.color ?? "#687970");
+  $("#quick-pack-name").textContent = pack?.name ?? "暂无卡包";
+  const stock = pack ? state.inventory[pack.id] : 0;
+  const quantity = quickQuantity(stock);
+  $("#quick-pack-meta").textContent = pack
+    ? `本次开 ${quantity} 包 · ${quantity * pack.cards} 张卡 · 库存 ${stock} 包`
+    : "去市场领取每日免费包或兑换卡包";
+  const button = $("#quick-open");
+  button.disabled = busy;
+  button.textContent = busy ? "开包中…" : pack ? "一键开包" : "去卡包市场";
+}
+
+function openQuickPack() {
+  if (busy) return;
+  const pack = PACK_BY_ID.get(quickPackId);
+  const quantity = pack ? quickQuantity(state.inventory[pack.id] || 0) : 0;
+  if (!quantity) {
+    showView("market");
+    return;
+  }
+  openPack(pack, quantity, {revealImmediately: true});
 }
 
 function renderMarketHint() {
@@ -262,6 +315,8 @@ async function exchangeMarketPack(action, packId) {
 
 function renderRecent(){
   const grid=$("#recent-grid");grid.replaceChildren();
+  const recentDetails = $("#home-recent");
+  if (recentDetails && !recentDetails.open) return;
   const map=personMap();const latest=[...cards].sort(cardSort).slice(0,5);
   if(!latest.length){grid.innerHTML='<div class="recent-empty">卡包里还藏着怎样的人生？打开一包，来认识第一位旅人。</div>';return;}
   for(const card of latest){const person=map.get(card.personId);if(person)grid.append(makeMini(person,card));}
@@ -465,7 +520,7 @@ function submitBatch(event) {
   openPack(pack, quantity);
 }
 
-async function openPack(pack, quantity = 1) {
+async function openPack(pack, quantity = 1, {revealImmediately = false} = {}) {
   if (busy) return;
   busy = true;
   renderHome();
@@ -475,13 +530,13 @@ async function openPack(pack, quantity = 1) {
       state:result.state,people:result.newPeople,cards:result.newCards,expectedUpdatedAt:state.updatedAt,
     });
     people.push(...result.newPeople);cards.push(...result.newCards);
-    showResults(pack,result);
+    showResults(pack, result, revealImmediately);
   }catch(error){await handleWriteError(error, "开包失败，存档未写入。");}
   finally{busy=false;renderAll();}
 }
 
-function showResults(pack,{encounters,levelUps,gainedCoins,gainedXP,packCount}){
-  currentReveal = {encounters, revealed: 0};
+function showResults(pack,{encounters,levelUps,gainedCoins,gainedXP,packCount}, revealImmediately){
+  currentReveal = {encounters, revealed: 0, immediate: revealImmediately};
   const rarityCounts = RARITIES.map(rarity => [rarity, encounters.filter(item => item.person.rarity === rarity).length]);
   const summary = rarityCounts.filter(([,count]) => count).map(([rarity,count]) => `${rarity} × ${count}`).join("　");
   const levels = levelUps.length
@@ -513,11 +568,12 @@ function showResults(pack,{encounters,levelUps,gainedCoins,gainedXP,packCount}){
     <div class="result-footer">
       <div class="result-rewards">获得 ${gainedXP} XP<span data-reveal-complete hidden> · 获得 ◈ ${gainedCoins} 见闻币</span></div>
       <div class="reveal-actions">
-        <button class="button secondary" id="reveal-all" type="button">全部翻开</button>
+        ${revealImmediately ? "" : '<button class="button secondary" id="reveal-all" type="button">全部翻开</button>'}
         <button class="button primary" data-close-dialog type="button">收下相遇</button>
       </div>
     </div>`;
   $("[data-close-dialog]", content).addEventListener("click",()=>dialog.close());
+  if (revealImmediately) revealAllResultCards(content);
   dialog.showModal();
 }
 
@@ -525,9 +581,7 @@ function resultClick(event) {
   if (!currentReveal) return;
   const content = $("#result-content");
   if (event.target.closest("#reveal-all")) {
-    content.dataset.revealQuick = "true";
-    $$('[data-reveal-state="hidden"]', content).forEach(revealResultCard);
-    updateRevealProgress();
+    revealAllResultCards(content);
     return;
   }
   const card = event.target.closest("[data-reveal-index]");
@@ -537,6 +591,12 @@ function resultClick(event) {
     return;
   }
   revealResultCard(card);
+  updateRevealProgress();
+}
+
+function revealAllResultCards(content) {
+  content.dataset.revealQuick = "true";
+  $$('[data-reveal-state="hidden"]', content).forEach(revealResultCard);
   updateRevealProgress();
 }
 
@@ -553,10 +613,13 @@ function revealResultCard(button) {
 
 function updateRevealProgress() {
   const total = currentReveal.encounters.length;
-  $("#reveal-progress").textContent = `已翻开 ${currentReveal.revealed} / ${total}`;
+  $("#reveal-progress").textContent = currentReveal.immediate
+    ? `获得 ${total} 张卡`
+    : `已翻开 ${currentReveal.revealed} / ${total}`;
   if (currentReveal.revealed < total) return;
   $$("[data-reveal-complete]", $("#result-content")).forEach(item => { item.hidden = false; });
-  $("#reveal-all").disabled = true;
+  const revealButton = $("#reveal-all");
+  if (revealButton) revealButton.disabled = true;
 }
 
 function populateFilters(){

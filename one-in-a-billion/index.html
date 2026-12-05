@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/collection.css">
   <link rel="stylesheet" href="css/life.css">
   <link rel="stylesheet" href="css/reveal.css">
+  <link rel="stylesheet" href="css/home.css">
 </head>
 <body>
   <div class="app-shell">
@@ -30,43 +31,61 @@
     </header>
 
     <main>
-      <section class="view active" id="view-home" aria-labelledby="welcome-title">
-        <div class="welcome-row">
-          <div>
-            <p class="eyebrow">一段人生，一次相逢</p>
-            <h1 id="welcome-title">把命运交给下一张牌。</h1>
-            <p class="muted lead">从历史长河与寻常人间，遇见独一无二的生命。</p>
+      <section class="view active" id="view-home" aria-labelledby="quick-pack-name">
+        <div class="home-status" aria-label="旅程进度">
+          <strong class="home-level" aria-label="等级">Lv. <span id="level-value">1</span></strong>
+          <span id="xp-label">0 / 80 XP</span>
+          <span class="progress-track" aria-hidden="true"><span id="xp-bar"></span></span>
+          <span class="home-coins"><span aria-hidden="true">◈</span> <strong id="coin-value">0</strong> 见闻币</span>
+        </div>
+
+        <div class="home-quick">
+          <div class="home-quick-copy">
+            <h1 id="quick-pack-name">卡包</h1>
+            <p id="quick-pack-meta" aria-live="polite"></p>
           </div>
-          <div class="profile-card">
-            <div class="level-emblem"><span>LV</span><strong id="level-value">1</strong></div>
-            <div class="profile-progress">
-              <div class="profile-line"><strong>旅人等级</strong><span id="xp-label">0 / 80 XP</span></div>
-              <div class="progress-track"><span id="xp-bar"></span></div>
-              <div class="profile-line small-line"><span>见闻币</span><strong>◈ <b id="coin-value">0</b></strong></div>
-            </div>
+          <div class="home-quick-visual" aria-hidden="true">
+            <span class="home-pack-art" id="quick-pack-art">◇</span>
+          </div>
+          <div class="home-quick-actions">
+            <button class="button primary" id="quick-open" type="button" disabled>一键开包</button>
+            <details class="home-quick-options" id="quick-options">
+              <summary>开包设置</summary>
+              <div class="home-quick-fields">
+                <label>卡包<select id="quick-pack-select" disabled></select></label>
+                <label>数量<select id="quick-qty">
+                  <option value="1">开 1 包</option>
+                  <option value="10">最多开 10 包</option>
+                </select></label>
+              </div>
+            </details>
           </div>
         </div>
 
-        <section class="section-block">
-          <div class="section-heading">
-            <div><p class="eyebrow">PACKAGE SHELF</p><h2>挑一包，开启一段人生</h2></div>
-            <button class="text-button" id="odds-open" type="button">查看当前抽取概率 →</button>
-          </div>
-          <div class="pack-grid" id="pack-grid"></div>
-          <div class="market-hint">
-            <span id="home-market-hint"></span>
-            <button class="text-button" data-view="market" type="button">前往卡包市场 →</button>
-          </div>
-        </section>
-
-        <section class="section-block recent-block">
-          <div class="section-heading">
-            <div><p class="eyebrow">RECENT ENCOUNTERS</p><h2>最近遇见</h2></div>
-            <button class="text-button" data-view="atlas" type="button">前往人物图鉴 →</button>
-          </div>
-          <div class="recent-grid" id="recent-grid"></div>
-        </section>
-        <p class="save-note"><span class="status-dot"></span>进度自动保存在这台设备的浏览器中</p>
+        <div class="home-disclosures">
+          <details class="home-disclosure" id="home-inventory">
+            <summary>卡包库存</summary>
+            <div class="home-disclosure-content">
+              <div class="home-shelf-top">
+                <button class="text-button" id="odds-open" type="button">查看抽取概率</button>
+              </div>
+              <div class="pack-grid" id="pack-grid"></div>
+              <div class="market-hint">
+                <span id="home-market-hint"></span>
+                <button class="text-button" data-view="market" type="button">前往卡包市场 →</button>
+              </div>
+            </div>
+          </details>
+          <details class="home-disclosure" id="home-recent">
+            <summary>最近遇见</summary>
+            <div class="home-disclosure-content">
+              <div class="recent-grid" id="recent-grid"></div>
+              <div class="home-shelf-top">
+                <button class="text-button" data-view="atlas" type="button">前往人物图鉴 →</button>
+              </div>
+            </div>
+          </details>
+        </div>
       </section>
 
       <section class="view" id="view-atlas" aria-labelledby="atlas-title">
@@ -212,9 +231,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.7</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.8</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.7"></script>
+  <script type="module" src="js/app.js?v=1.8"></script>
 </body>
 </html>
