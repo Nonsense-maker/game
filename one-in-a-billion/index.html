@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/art.css">
   <link rel="stylesheet" href="css/market.css?v=1.5">
   <link rel="stylesheet" href="css/collection.css">
+  <link rel="stylesheet" href="css/life.css">
 </head>
 <body>
   <div class="app-shell">
@@ -174,7 +175,7 @@
     </nav>
   </div>
 
-  <dialog id="detail-dialog" class="modal detail-modal">
+  <dialog id="detail-dialog" class="modal detail-modal" aria-labelledby="detail-name">
     <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
     <div id="detail-content"></div>
   </dialog>
@@ -210,9 +211,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.5</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.6</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.5"></script>
+  <script type="module" src="js/app.js?v=1.6"></script>
 </body>
 </html>

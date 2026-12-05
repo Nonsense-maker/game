@@ -6,18 +6,19 @@ import { getMarket } from "./market.js?v=1.5";
 import { ALL_PACKS } from "./themes.js";
 import { getAchievements } from "./achievements.js";
 import { renderCollectionSummary } from "./collection.js";
+import { getAgeVersions, getLifeSlice } from "./life.js";
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
 const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-const fmtYear=year=>year<0?`公元前 ${Math.abs(year)} 年`:`${year} 年`;
+const fmtYear=year=>year<0?`公元前 ${Math.abs(year)} 年`:`${year || 1} 年`;
 const STATS=[ ["physical","体魄"],["intelligence","智识"],["happiness","心境"],["fame","影响"],["luck","机缘"],["appearance","风采"] ];
 const RANK={N:0,R:1,SR:2,SSR:3,UR:4};
 const ATLAS_PAGE_SIZE = 24;
 const PACK_BY_ID = new Map(ALL_PACKS.map(pack => [pack.id, pack]));
 
 let state,people=[],cards=[],activeView="home",atlasMode="people",selectedRecycle=new Set(),duplicateFilter=false;
-let activeDetail={personId:null,cardId:null};
+let activeDetail={personId:null,cardId:null,ageYears:null};
 let busy=false,toastTimer,versionTimer,versionClicks=0;
 let atlasPage = 0;
 let displayedMarketDay;
@@ -102,6 +103,9 @@ function bindUI(){
   ["detail-dialog","result-dialog","odds-dialog","supply-dialog","batch-dialog"].forEach(id=>$("#"+id).addEventListener("click",event=>{if(event.target.id===id)event.target.close();}));
   $("#result-content").addEventListener("click",event=>{const cardEl=event.target.closest("[data-card-id]");if(cardEl){$("#result-dialog").close();openCardDetail(cardEl.dataset.cardId);}});
   $("#detail-content").addEventListener("click",detailClick);
+  $("#detail-content").addEventListener("change", event => {
+    if (event.target.matches("[data-detail-age]")) selectDetailAge(Number(event.target.value), "[data-detail-age]");
+  });
   fillSupplyTypes();
 }
 
@@ -553,29 +557,126 @@ async function toggleCard(card,key){
   }
 }
 
-function openCardDetail(cardId){const card=cards.find(c=>c.cardId===cardId);const person=card&&personMap().get(card.personId);if(person)openDetail(person,card);}
-function openDetail(person,card=null){
-  activeDetail={personId:person.personId,cardId:card?.cardId||null};renderDetail();$("#detail-dialog").showModal();
+function openCardDetail(cardId) {
+  const card = cards.find(item => item.cardId === cardId);
+  const person = card && personMap().get(card.personId);
+  if (person) openDetail(person, card);
 }
 
-function renderDetail(){
-  const {personId,cardId}=activeDetail;const person=personMap().get(personId);if(!person)return;
-  const variants=cards.filter(card=>card.personId===personId).sort((a,b)=>a.ageYears-b.ageYears||a.obtainedAt-b.obtainedAt);
-  let card=variants.find(item=>item.cardId===cardId)||variants[0]||null;
-  const age=card?.ageYears??Math.floor((person.lifespanYears||30)*.4);const rarity=RARITY_META[person.rarity]||RARITY_META.N;
-  const timeline=(person.events||[]).map(([year,event])=>`<div class="timeline-item"><b>${fmtYear(year)}</b>${esc(event)}</div>`).join("");
-  const stats=STATS.map(([key,label])=>`<div class="stat-row"><span>${label}</span><div class="stat-track"><span style="width:${person.stats?.[key]||0}%"></span></div><b>${person.stats?.[key]||0}</b></div>`).join("");
-  const talents=(person.talents||[]).map(t=>`<div class="talent"><strong>${esc(t.name)}</strong><small>${esc(t.field)} · ${esc(t.grade)}</small></div>`).join("");
-  const ageButtons=variants.length>1?`<div class="age-controls"><button data-age-step="-1" type="button">← 前一年龄</button><strong>${age} 岁</strong><button data-age-step="1" type="button">后一年龄 →</button></div>`:`<div class="age-controls"><strong>${age} 岁</strong><span class="detail-source">随机人生切片</span></div>`;
-  const dates=`${fmtYear(person.birthYear)} — ${fmtYear(person.deathYear)}${person.approximateDates?"（约）":""}`;
-  $("#detail-content").innerHTML=`<div class="detail-content"><div class="detail-header"><div class="detail-portrait"><canvas></canvas></div><div class="detail-copy"><p class="eyebrow">${person.source==="historical"?"HISTORICAL LIFE":"GENERATED LIFE"}</p><span class="rarity-badge" style="position:static;display:inline-block;--rarity-color:${rarity.color}">${person.rarity} · ${rarity.label}</span><h2>${esc(person.name)}</h2><div class="subtitle">${esc(person.en||`${person.period} · ${person.region}`)}</div><p>${esc(person.bio||"")}</p><div class="detail-tags">${(person.domains||[]).map(tag=>`<span class="tag">${esc(tag)}</span>`).join("")}<span class="tag">${esc(person.region)}</span></div><div class="detail-source">${esc(person.location)} · ${dates} · 终身影响力 ${person.impact}/100</div>${ageButtons}</div></div><section class="detail-section"><h3>终身六维 <span class="detail-source">（随年龄卡面变化，不随年龄切片变化）</span></h3><div class="stat-grid">${stats}</div></section><section class="detail-section"><h3>天赋</h3><div class="talent-list">${talents||'<span class="muted">尚无天赋记录</span>'}</div></section><section class="detail-section"><h3>人生时间线</h3><div class="timeline">${timeline}</div></section>${person.source==="generated"&&person.wish?`<section class="detail-section"><h3>人生愿望</h3><p class="muted">${esc(person.wish)}</p></section>`:""}<div class="detail-actions">${card?`<button class="button secondary" data-detail-flag="favorite" type="button">${card.favorite?"★ 取消收藏":"☆ 收藏此卡"}</button><button class="button secondary" data-detail-flag="locked" type="button">${card.locked?"▣ 解除锁定":"□ 锁定此卡"}</button>`:""}${person.source==="historical"&&person.sourceUrl?`<a class="button secondary" href="${esc(person.sourceUrl)}" target="_blank" rel="noreferrer">查看资料 ↗</a>`:""}</div></div>`;
-  drawPortrait($("canvas",$("#detail-content")),person,card?.artSeed||person.seed,age);
+function openDetail(person, card = null) {
+  const record = state.discovered?.[person.personId];
+  activeDetail = {
+    personId: person.personId,
+    cardId: card?.cardId ?? null,
+    ageYears: card?.ageYears ?? record?.lastAgeYears ?? null,
+  };
+  renderDetail();
+  $("#detail-dialog").showModal();
 }
 
-async function detailClick(event){
-  const step=event.target.closest("[data-age-step]");
-  if(step){const variants=cards.filter(card=>card.personId===activeDetail.personId).sort((a,b)=>a.ageYears-b.ageYears||a.obtainedAt-b.obtainedAt);if(!variants.length)return;let index=variants.findIndex(card=>card.cardId===activeDetail.cardId);index=Math.max(0,Math.min(variants.length-1,index+Number(step.dataset.ageStep)));activeDetail.cardId=variants[index].cardId;renderDetail();return;}
-  const flag=event.target.closest("[data-detail-flag]");if(flag){const card=cards.find(item=>item.cardId===activeDetail.cardId);if(card){await toggleCard(card,flag.dataset.detailFlag);renderDetail();}}
+function detailAges() {
+  const id = activeDetail.personId;
+  return getAgeVersions(state.discovered?.[id], cards, id);
+}
+
+function selectDetailAge(ageYears, focus) {
+  if (busy || ageYears === activeDetail.ageYears) return;
+  activeDetail.ageYears = ageYears;
+  activeDetail.cardId = null;
+  renderDetail(focus);
+}
+
+function renderDetail(focus) {
+  const person = personMap().get(activeDetail.personId);
+  if (!person) return;
+  const ages = detailAges();
+  const selectedIndex = Math.max(0, ages.findIndex(entry => entry.ageYears === activeDetail.ageYears));
+  const selected = ages[selectedIndex];
+  const card = selected?.cards.find(item => item.cardId === activeDetail.cardId) ?? selected?.cards[0] ?? null;
+  const age = selected?.ageYears ?? Math.max(0, activeDetail.ageYears ?? 0);
+  activeDetail.ageYears = age;
+  activeDetail.cardId = card?.cardId ?? null;
+  const life = getLifeSlice(person, age);
+  const eventRows = life.events.map(event => `
+    <li class="timeline-item${event.position === "after" ? " is-after" : ""}">
+      <b>${fmtYear(event.year)}</b>${esc(event.text)}
+    </li>`);
+  const snapshotMarker = `<li class="timeline-item is-current" aria-current="true">
+    <b>${life.approximate ? "约 " : ""}${fmtYear(life.year)}</b>${age} 岁的人生切片
+  </li>`;
+  const following = life.events.findIndex(event => event.position === "after");
+  eventRows.splice(following < 0 ? eventRows.length : following, 0, snapshotMarker);
+  const rarity = RARITY_META[person.rarity] || RARITY_META.N;
+  const dates = `${fmtYear(person.birthYear)} — ${fmtYear(person.deathYear)}${person.approximateDates ? "（约）" : ""}`;
+  const stats = STATS.map(([key, label]) => `
+    <div class="stat-row"><span>${label}</span><div class="stat-track"><span style="width:${person.stats?.[key] || 0}%"></span></div><b>${person.stats?.[key] || 0}</b></div>`).join("");
+  const talents = (person.talents ?? []).map(talent => `
+    <div class="talent"><strong>${esc(talent.name)}</strong><small>${esc(talent.field)} · ${esc(talent.grade)}</small></div>`).join("");
+  const content = $("#detail-content");
+  content.innerHTML = `
+    <div class="detail-content">
+      <div class="detail-header">
+        <div class="detail-portrait"><canvas role="img" aria-label="${esc(person.name)} ${age} 岁像素卡面"></canvas></div>
+        <div class="detail-copy">
+          <span class="rarity-badge" style="position:static;display:inline-block;--rarity-color:${rarity.color}">${person.rarity} · ${rarity.label}</span>
+          <h2 id="detail-name">${esc(person.name)}</h2>
+          <div class="subtitle">${esc(person.en || `${person.period} · ${person.region}`)}</div>
+          <p>${esc(person.bio || "")}</p>
+          <div class="detail-tags">
+            ${(person.domains ?? []).map(tag => `<span class="tag">${esc(tag)}</span>`).join("")}
+            <span class="tag">${esc(person.region)}</span>
+          </div>
+          <div class="detail-source">${esc(person.location)} · ${dates} · 终身影响力 ${person.impact}/100</div>
+        </div>
+      </div>
+      <section class="life-slice" aria-label="年龄版本">
+        <div><strong>${age} 岁 · ${esc(life.stage)}</strong>
+          <span data-slice-year>${life.approximate ? "约 " : ""}${fmtYear(life.year)}</span>
+          <span data-age-ownership>${selected?.cards.length ? `持有 ${selected.cards.length} 张` : "仅有发现记录"}</span>
+        </div>
+        ${ages.length > 1 ? `
+          <div class="age-picker">
+            <button class="button secondary" data-age-step="-1" type="button" aria-label="前一年龄" ${selectedIndex === 0 ? "disabled" : ""}>←</button>
+            <select data-detail-age aria-label="已发现的年龄">${ages.map(({ageYears}) => `
+              <option value="${ageYears}" ${ageYears === age ? "selected" : ""}>${ageYears} 岁</option>`).join("")}</select>
+            <button class="button secondary" data-age-step="1" type="button" aria-label="后一年龄" ${selectedIndex === ages.length - 1 ? "disabled" : ""}>→</button>
+          </div>` : ""}
+      </section>
+      <section class="detail-section"><h3>人生时间线</h3><ol class="timeline">${eventRows.join("")}</ol></section>
+      <section class="detail-section"><h3>终身六维</h3><div class="stat-grid">${stats}</div></section>
+      <section class="detail-section"><h3>天赋</h3><div class="talent-list">${talents || '<span class="muted">尚无天赋记录</span>'}</div></section>
+      ${person.source === "generated" && person.wish ? `<section class="detail-section"><h3>人生愿望</h3><p class="muted">${esc(person.wish)}</p></section>` : ""}
+      <div class="detail-actions">
+        ${card ? `
+          <button class="button secondary" data-detail-flag="favorite" type="button">${card.favorite ? "★ 取消收藏" : "☆ 收藏此卡"}</button>
+          <button class="button secondary" data-detail-flag="locked" type="button">${card.locked ? "▣ 解除锁定" : "□ 锁定此卡"}</button>` : ""}
+        ${person.source === "historical" && person.sourceUrl ? `<a class="button secondary" href="${esc(person.sourceUrl)}" target="_blank" rel="noreferrer">查看资料 ↗</a>` : ""}
+      </div>
+    </div>`;
+  drawPortrait($("canvas", content), person, card?.artSeed ?? person.seed, age);
+  if (focus) {
+    const control = $(focus, content);
+    (control && !control.disabled ? control : $("[data-detail-age]", content))?.focus({preventScroll: true});
+  }
+}
+
+async function detailClick(event) {
+  if (busy) return;
+  const step = event.target.closest("[data-age-step]");
+  if (step) {
+    const ages = detailAges();
+    const index = ages.findIndex(entry => entry.ageYears === activeDetail.ageYears);
+    const direction = Number(step.dataset.ageStep);
+    const next = ages[index + direction];
+    if (next) selectDetailAge(next.ageYears, `[data-age-step="${direction}"]`);
+    return;
+  }
+  const flag = event.target.closest("[data-detail-flag]");
+  const card = flag && cards.find(item => item.cardId === activeDetail.cardId);
+  if (card) {
+    await toggleCard(card, flag.dataset.detailFlag);
+    renderDetail(`[data-detail-flag="${flag.dataset.detailFlag}"]`);
+  }
 }
 
 function showOdds(){

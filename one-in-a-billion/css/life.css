@@ -1,0 +1,122 @@
+.life-slice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding: 11px 13px;
+  border: 1px solid #dce7dc;
+  border-radius: 11px;
+  background: #f1f6f1;
+}
+
+.life-slice > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+  color: #4e5e50;
+  font-size: 11px;
+}
+
+.life-slice strong {
+  color: #314a37;
+  font-size: 13px;
+}
+
+.life-slice [data-age-ownership] {
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #e2ece2;
+  white-space: nowrap;
+}
+
+.age-picker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.age-picker .button {
+  display: grid;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  place-items: center;
+}
+
+.age-picker select {
+  min-width: 74px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid #d5dfd4;
+  border-radius: 8px;
+  background: #fff;
+  color: #314437;
+  font: inherit;
+  font-size: 12px;
+}
+
+.detail-section .timeline {
+  list-style: none;
+  margin: 0;
+  padding-inline-start: 17px;
+}
+
+.detail-section .timeline::before {
+  bottom: 18px;
+  left: 6px;
+}
+
+.detail-section .timeline-item {
+  padding: 2px 7px 9px;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.detail-section .timeline-item::before {
+  left: -14px;
+  top: 7px;
+}
+
+.detail-section .timeline-item.is-current {
+  margin-bottom: 5px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #e8f1e8;
+  color: #304b35;
+  font-weight: 700;
+}
+
+.detail-section .timeline-item.is-current::before {
+  background: #426a47;
+  border-color: #426a47;
+  box-shadow: 0 0 0 2px #e8f1e8;
+}
+
+.detail-section .timeline-item.is-current b {
+  color: #35593b;
+}
+
+.detail-section .timeline-item.is-after {
+  color: #696f66;
+}
+
+.detail-section .timeline-item.is-after::before {
+  border-color: #a5aea1;
+  border-style: dashed;
+}
+
+.detail-section .timeline-item.is-after b {
+  color: #666e62;
+}
+
+@media (max-width: 560px) {
+  .life-slice { margin-top: 12px; padding: 9px 10px; }
+  .age-picker { width: 100%; }
+  .age-picker select { flex: 1; min-height: 42px; }
+  .age-picker .button { min-width: 42px; min-height: 42px; }
+  .detail-section .timeline-item { font-size: 11px; }
+}
