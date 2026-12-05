@@ -23,6 +23,7 @@ let busy=false,toastTimer,versionTimer,versionClicks=0;
 let atlasPage = 0;
 let displayedMarketDay;
 let batchPack = null;
+let currentReveal = null;
 const personMap=()=>new Map(people.map(person=>[person.personId,person]));
 const cardSort=(a,b)=>b.obtainedAt-a.obtainedAt||String(b.cardId).localeCompare(String(a.cardId));
 
@@ -101,7 +102,7 @@ function bindUI(){
   $("#batch-form").addEventListener("submit", submitBatch);
   $$('[data-close-dialog]').forEach(button=>button.addEventListener("click",()=>button.closest("dialog").close()));
   ["detail-dialog","result-dialog","odds-dialog","supply-dialog","batch-dialog"].forEach(id=>$("#"+id).addEventListener("click",event=>{if(event.target.id===id)event.target.close();}));
-  $("#result-content").addEventListener("click",event=>{const cardEl=event.target.closest("[data-card-id]");if(cardEl){$("#result-dialog").close();openCardDetail(cardEl.dataset.cardId);}});
+  $("#result-content").addEventListener("click", resultClick);
   $("#detail-content").addEventListener("click",detailClick);
   $("#detail-content").addEventListener("change", event => {
     if (event.target.matches("[data-detail-age]")) selectDetailAge(Number(event.target.value), "[data-detail-age]");
@@ -480,33 +481,82 @@ async function openPack(pack, quantity = 1) {
 }
 
 function showResults(pack,{encounters,levelUps,gainedCoins,gainedXP,packCount}){
-  const rarityCounts=RARITIES.map(r=>[r,encounters.filter(item=>item.person.rarity===r).length]).filter(([,count])=>count);
-  const summary=rarityCounts.map(([rarity,count])=>`${rarity} × ${count}`).join("　")||"旅人已加入图鉴";
-  const levels=levelUps.length?`<div class="levelups">✧ 升级至 ${state.level} 级${levelUps.map(gift=>`<br>等级奖励：随机获得「${esc(gift.name)}」× 1`).join("")}</div>`:"";
+  currentReveal = {encounters, revealed: 0};
+  const rarityCounts = RARITIES.map(rarity => [rarity, encounters.filter(item => item.person.rarity === rarity).length]);
+  const summary = rarityCounts.filter(([,count]) => count).map(([rarity,count]) => `${rarity} × ${count}`).join("　");
+  const levels = levelUps.length
+    ? `<div class="levelups" data-reveal-complete hidden>✧ 升级至 ${state.level} 级${levelUps.map(gift => `<br>等级奖励：随机获得「${esc(gift.name)}」× 1`).join("")}</div>`
+    : "";
   const title = packCount === 1 ? `${pack.name}已开启` : `已开启 ${packCount} 包${pack.name}`;
   const resultCards = encounters.map(({person,card}, index) => `
-    <button class="result-card reveal" style="--rarity-color:${RARITY_META[person.rarity].color};--delay:${Math.min(index, 5)*65}ms"
-      data-card-id="${esc(card.cardId)}" type="button">
-      <div class="portrait"><canvas></canvas></div>
-      <strong>${esc(person.name)}</strong>
-      <small><span style="color:${RARITY_META[person.rarity].color}">${person.rarity} · ${esc(RARITY_META[person.rarity].label)}</span> · ${card.ageYears}岁</small>
-      ${pack.themeRegion ? `<small class="result-origin">历史人物 · ${esc(person.region)}</small>` : ""}
+    <button class="result-card" data-card-id="${esc(card.cardId)}" data-reveal-index="${index}"
+      data-reveal-state="hidden" aria-label="翻开第 ${index + 1} 张卡" type="button">
+      <div class="result-card-back" aria-hidden="true"><span class="card-back-mark">亿</span></div>
+      <div class="result-card-front" hidden>
+        <div class="portrait"><canvas></canvas></div>
+        <strong>${esc(person.name)}</strong>
+        <small><span style="color:${RARITY_META[person.rarity].color}">${person.rarity} · ${esc(RARITY_META[person.rarity].label)}</span> · ${card.ageYears}岁</small>
+        ${pack.themeRegion ? `<small class="result-origin">历史人物 · ${esc(person.region)}</small>` : ""}
+      </div>
     </button>`).join("");
   const dialog = $("#result-dialog");
   const content = $("#result-content");
+  delete content.dataset.revealQuick;
   content.innerHTML = `
-    <h2 id="draw-result-title">${esc(title)}</h2><div class="result-summary">${encounters.length} 张卡 · ${summary}</div>${levels}
+    <h2 id="draw-result-title">${esc(title)}</h2>
+    <div class="result-summary">
+      <span id="reveal-progress" role="status">已翻开 0 / ${encounters.length}</span>
+      <span data-reveal-complete hidden> · ${summary}</span>
+    </div>
     <div class="result-grid">${resultCards}</div>
+    ${levels}
     <div class="result-footer">
-      <div class="result-rewards">获得 ${gainedXP} XP · 获得 ◈ ${gainedCoins} 见闻币</div>
-      <button class="button primary" data-close-dialog type="button">收下相遇</button>
+      <div class="result-rewards">获得 ${gainedXP} XP<span data-reveal-complete hidden> · 获得 ◈ ${gainedCoins} 见闻币</span></div>
+      <div class="reveal-actions">
+        <button class="button secondary" id="reveal-all" type="button">全部翻开</button>
+        <button class="button primary" data-close-dialog type="button">收下相遇</button>
+      </div>
     </div>`;
-  $$("canvas", content).forEach((canvas, index) => {
-    const {person, card} = encounters[index];
-    drawPortrait(canvas,person,card.artSeed,card.ageYears);
-  });
   $("[data-close-dialog]", content).addEventListener("click",()=>dialog.close());
   dialog.showModal();
+}
+
+function resultClick(event) {
+  if (!currentReveal) return;
+  const content = $("#result-content");
+  if (event.target.closest("#reveal-all")) {
+    content.dataset.revealQuick = "true";
+    $$('[data-reveal-state="hidden"]', content).forEach(revealResultCard);
+    updateRevealProgress();
+    return;
+  }
+  const card = event.target.closest("[data-reveal-index]");
+  if (!card) return;
+  if (card.dataset.revealState === "shown") {
+    openCardDetail(card.dataset.cardId);
+    return;
+  }
+  revealResultCard(card);
+  updateRevealProgress();
+}
+
+function revealResultCard(button) {
+  const {person, card} = currentReveal.encounters[Number(button.dataset.revealIndex)];
+  drawPortrait($("canvas", button), person, card.artSeed, card.ageYears);
+  button.dataset.revealState = "shown";
+  button.style.setProperty("--rarity-color", RARITY_META[person.rarity].color);
+  button.setAttribute("aria-label", `查看${person.name} ${card.ageYears} 岁详情`);
+  $(".result-card-back", button).hidden = true;
+  $(".result-card-front", button).hidden = false;
+  currentReveal.revealed++;
+}
+
+function updateRevealProgress() {
+  const total = currentReveal.encounters.length;
+  $("#reveal-progress").textContent = `已翻开 ${currentReveal.revealed} / ${total}`;
+  if (currentReveal.revealed < total) return;
+  $$("[data-reveal-complete]", $("#result-content")).forEach(item => { item.hidden = false; });
+  $("#reveal-all").disabled = true;
 }
 
 function populateFilters(){
