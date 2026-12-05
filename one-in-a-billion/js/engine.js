@@ -1,4 +1,5 @@
 import { HISTORICAL_PEOPLE, PACKS, RARITIES, RARITY_META, TALENT_BANK, hashString, rarityForImpact } from "./data.js";
+import { getThemeCandidates } from "./themes.js";
 
 const REGIONS = [
   {name:"东亚", places:["江南水乡","关中平原","京都城下","朝鲜半岛南部"], eras:[[-700,-200,"先秦"],[200,900,"古代王朝"],[960,1640,"宋元明时期"],[1650,1910,"近代王朝"],[1911,2000,"近现代"]], jobs:["农人","织工","木匠","药师","抄书人","船工","陶匠","村塾先生","商贩"]},
@@ -47,7 +48,10 @@ export function rollRarity(pack, level) {
   const n = Math.random() * 100;
   let total = 0;
   for (let i=0;i<RARITIES.length;i++){ total += odds[i]; if(n < total) return RARITIES[i]; }
-  return RARITIES.at(-1);
+  // Percentages can sum to just under 100 because of floating-point rounding.
+  const lastAvailable = odds.findLastIndex(chance => chance > 0);
+  if (lastAvailable === -1) throw new Error("这款卡包暂无可抽取人物。");
+  return RARITIES[lastAvailable];
 }
 
 export function createRandomPerson(rarity = "N") {
@@ -149,7 +153,11 @@ export function processPackOpening(currentState, knownPeople, pack) {
   const map=new Map(knownPeople.map(person=>[person.personId,person]));
   const newPeople=[],newCards=[],encounters=[];let gainedCoins=0;
   for(let i=0;i<pack.cards;i++){
-    const rarity=rollRarity(pack,next.level);let person=encounterPerson(rarity,[...map.values()]);
+    const rarity = rollRarity(pack, next.level);
+    let person = pack.themeRegion
+      ? pick(getThemeCandidates(pack.themeRegion, rarity))
+      : encounterPerson(rarity, [...map.values()]);
+    if (!person) throw new Error("这款主题卡包暂无可抽取人物。");
     const wasKnown=map.has(person.personId);person={...person};delete person.reused;
     if(!wasKnown){map.set(person.personId,person);newPeople.push(person);}
     const card=drawCard(person,pack.id);card.rarity=person.rarity;

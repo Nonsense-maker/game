@@ -1,10 +1,12 @@
 import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js";
-import { recyclableCards, recyclingReward } from "./engine.js";
-import { applyMarketAction, isValidMarketRecord } from "./market.js";
+import { recyclableCards, recyclingReward } from "./engine.js?v=1.5";
+import { applyMarketAction, isValidMarketRecord } from "./market.js?v=1.5";
 import { applyAchievementClaim, isValidAchievementRecord } from "./achievements.js";
+import { THEME_PACKS } from "./themes.js";
 
 const DB_NAME = "one-in-a-billion-alpha1";
 const DB_VERSION = 1;
+const themePackIds = new Set(THEME_PACKS.map(pack => pack.id));
 let connection;
 
 function requestValue(request) {
@@ -224,6 +226,10 @@ export function prepareSnapshot(snapshot) {
       ![player.xp, player.totalXP, player.coins, player.openedPacks].every(integer) ||
       !PACKS.every(pack => integer(inventory[pack.id]))) {
     throw new Error("存档的玩家进度字段无效。");
+  }
+  const themeInventory = Object.entries(inventory).filter(([id]) => id.startsWith("theme-"));
+  if (!themeInventory.every(([id, count]) => themePackIds.has(id) && integer(count))) {
+    throw new Error("存档的主题卡包库存无效。");
   }
   if (!isValidMarketRecord(player.market)) {
     throw new Error("存档的市场购买记录无效。");

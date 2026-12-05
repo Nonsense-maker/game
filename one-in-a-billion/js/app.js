@@ -1,8 +1,9 @@
 import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js";
-import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js";
-import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.4";
+import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.5";
+import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.5";
 import { drawPortrait } from "./portrait.js";
-import { getMarket } from "./market.js";
+import { getMarket } from "./market.js?v=1.5";
+import { ALL_PACKS } from "./themes.js";
 import { getAchievements } from "./achievements.js";
 import { renderCollectionSummary } from "./collection.js";
 
@@ -13,7 +14,7 @@ const fmtYear=year=>year<0?`公元前 ${Math.abs(year)} 年`:`${year} 年`;
 const STATS=[ ["physical","体魄"],["intelligence","智识"],["happiness","心境"],["fame","影响"],["luck","机缘"],["appearance","风采"] ];
 const RANK={N:0,R:1,SR:2,SSR:3,UR:4};
 const ATLAS_PAGE_SIZE = 24;
-const MARKET_PACKS = new Map(PACKS.map(pack => [pack.id, pack]));
+const PACK_BY_ID = new Map(ALL_PACKS.map(pack => [pack.id, pack]));
 
 let state,people=[],cards=[],activeView="home",atlasMode="people",selectedRecycle=new Set(),duplicateFilter=false;
 let activeDetail={personId:null,cardId:null};
@@ -63,7 +64,7 @@ function bindUI(){
     showView(control.dataset.view);
   }));
   $("#market-free").addEventListener("click", () => exchangeMarketPack("free", PACKS[0].id));
-  $("#market-offers").addEventListener("click", event => {
+  $("#view-market").addEventListener("click", event => {
     const button = event.target.closest("[data-buy-pack]");
     if (button) exchangeMarketPack("buy", button.dataset.buyPack);
   });
@@ -85,6 +86,7 @@ function bindUI(){
     if (button) collectAchievementReward(button.dataset.claimAchievement);
   });
   $("#odds-open").addEventListener("click",showOdds);
+  $("#market-odds").addEventListener("click",showOdds);
   $("#export-save").addEventListener("click",downloadSave);
   $("#import-save").addEventListener("change",importSave);
   $("#supply-form").addEventListener("submit",giveSupply);
@@ -142,8 +144,9 @@ function renderProfile(){
 
 function renderHome(){
   const grid=$("#pack-grid");grid.replaceChildren();
-  for(const pack of PACKS){
+  for(const pack of ALL_PACKS){
     const count=state.inventory?.[pack.id]||0;
+    if (pack.themeRegion && count === 0) continue;
     const article=document.createElement("article");
     article.className="pack-card";
     article.dataset.pack=pack.id;
@@ -182,8 +185,10 @@ function renderMarket() {
 
   const offers = $("#market-offers");
   offers.replaceChildren();
+  const themeOffer = $("#market-theme-offer");
+  themeOffer.replaceChildren();
   for (const offer of market.offers) {
-    const pack = MARKET_PACKS.get(offer.packId);
+    const pack = PACK_BY_ID.get(offer.packId);
     const soldOut = offer.remaining === 0;
     const canAfford = state.coins >= offer.price;
     const enabled = !soldOut && canAfford && !busy;
@@ -193,6 +198,21 @@ function renderMarket() {
     card.className = "pack-card";
     card.dataset.pack = pack.id;
     card.style.setProperty("--pack-color", pack.color);
+    const button = `<button class="button ${enabled ? "primary" : "secondary"}" data-buy-pack="${pack.id}"
+      type="button" ${enabled ? "" : "disabled"}>${label}</button>`;
+    if (pack.themeRegion) {
+      card.classList.add("theme-offer");
+      card.dataset.themeRegion = pack.themeRegion;
+      card.innerHTML = `
+        <span class="pack-icon" aria-hidden="true">${pack.icon}</span>
+        <div class="theme-copy">
+          <h3>${esc(pack.name)}</h3>
+          <p>每包 ${pack.cards} 位历史人物 · ${pack.xp} XP</p>
+        </div>
+        <div class="theme-controls"><span class="pack-count">剩余 ${offer.remaining} 包</span>${button}</div>`;
+      themeOffer.append(card);
+      continue;
+    }
     card.innerHTML = `
       <div class="pack-top">
         <span class="pack-icon" aria-hidden="true">${pack.icon}</span>
@@ -201,8 +221,7 @@ function renderMarket() {
       <h3>${esc(pack.name)}</h3>
       <p class="pack-desc">${esc(pack.subtitle)}</p>
       <div class="pack-meta"><span>${pack.cards} 张卡</span><span>${pack.xp} XP</span></div>
-      <button class="button ${enabled ? "primary" : "secondary"}" data-buy-pack="${pack.id}"
-        type="button" ${enabled ? "" : "disabled"}>${label}</button>`;
+      ${button}`;
     offers.append(card);
   }
 }
@@ -215,7 +234,7 @@ function refreshMarketAtMidnight() {
 
 async function exchangeMarketPack(action, packId) {
   if (busy) return;
-  const pack = MARKET_PACKS.get(packId);
+  const pack = PACK_BY_ID.get(packId);
   const day = displayedMarketDay;
   busy = true;
   $("#market-free").disabled = true;
@@ -339,7 +358,7 @@ function renderAtlasGrid(){
 function rewardLabel({coins, packId, quantity}) {
   const parts = [];
   if (coins) parts.push(`◈ ${coins} 见闻币`);
-  if (packId) parts.push(`${MARKET_PACKS.get(packId).name} × ${quantity}`);
+  if (packId) parts.push(`${PACK_BY_ID.get(packId).name} × ${quantity}`);
   return parts.join(" · ");
 }
 
@@ -467,6 +486,7 @@ function showResults(pack,{encounters,levelUps,gainedCoins,gainedXP,packCount}){
       <div class="portrait"><canvas></canvas></div>
       <strong>${esc(person.name)}</strong>
       <small><span style="color:${RARITY_META[person.rarity].color}">${person.rarity} · ${esc(RARITY_META[person.rarity].label)}</span> · ${card.ageYears}岁</small>
+      ${pack.themeRegion ? `<small class="result-origin">历史人物 · ${esc(person.region)}</small>` : ""}
     </button>`).join("");
   const dialog = $("#result-dialog");
   const content = $("#result-content");
@@ -559,8 +579,10 @@ async function detailClick(event){
 }
 
 function showOdds(){
-  const table=`<table class="odds-table"><thead><tr><th>卡包</th><th>N</th><th>R</th><th>SR</th><th>SSR</th><th>UR</th></tr></thead><tbody>${PACKS.map(pack=>`<tr><td>${esc(pack.name)}<br><small>${pack.cards}张 · ${pack.xp} XP</small></td>${effectiveOdds(pack,state.level).map((value,index)=>`<td>${value.toFixed(value<1?2:1)}%</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-  $("#odds-content").innerHTML=`<div class="odds-content"><p class="eyebrow">CURRENT ODDS · LV ${state.level}</p><h2>卡包抽取概率</h2><p class="muted">概率按每张卡独立抽取；等级提升会逐步提高高稀有度权重，并对应减少低稀有度权重。实际数值会随旅人等级变化。</p>${table}<div class="odds-pack"><h3>评级依据</h3><p>历史人物按其历史影响力设定评级；虚构人生由时代与地区生成器创建，再依游戏内影响力分档。人物终身六维与天赋和当前年龄切片独立保存。</p></div></div>`;
+  const current = new Set(getMarket(state).offers.map(offer => offer.packId));
+  const visible = ALL_PACKS.filter(pack => current.has(pack.id) || state.inventory[pack.id] > 0);
+  const table=`<table class="odds-table"><thead><tr><th>卡包</th><th>N</th><th>R</th><th>SR</th><th>SSR</th><th>UR</th></tr></thead><tbody>${visible.map(pack=>`<tr><td>${esc(pack.name)}<br><small>${pack.cards}张 · ${pack.xp} XP</small></td>${effectiveOdds(pack,state.level).map(value=>`<td>${value.toFixed(value<1?2:1)}%</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  $("#odds-content").innerHTML=`<div class="odds-content"><h2>卡包抽取概率</h2><p class="muted">当前旅人等级 ${state.level}。每张卡独立抽取。主题包缺少候选人物的稀有度显示为 0%。</p>${table}</div>`;
   $("#odds-dialog").showModal();
 }
 
@@ -569,7 +591,7 @@ function fillSupplyTypes(){
 }
 function updateSupplyButton(){
   const input = $("#supply-amount");
-  const pack = MARKET_PACKS.get($("#supply-type").value);
+  const pack = PACK_BY_ID.get($("#supply-type").value);
   const button = $("#supply-submit");
   button.disabled = busy || !input.validity.valid || !pack;
   button.textContent = input.validity.valid && pack ? `加入 ${input.valueAsNumber} 包${pack.name}` : "加入库存";

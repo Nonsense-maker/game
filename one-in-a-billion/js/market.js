@@ -1,3 +1,5 @@
+import { getThemeOffer } from "./themes.js";
+
 const OFFERS = [
   { packId: "daily", price: 12, stock: 4 },
   { packId: "journey", price: 35, stock: 3 },
@@ -20,6 +22,10 @@ export function marketDay(now = Date.now()) {
   return `${date.year}-${date.month}-${date.day}`;
 }
 
+function offersForDay(day) {
+  return [...OFFERS, getThemeOffer(day)];
+}
+
 export function isValidMarketRecord(record) {
   if (record === undefined) return true;
   if (!record || typeof record.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(record.day) ||
@@ -29,8 +35,9 @@ export function isValidMarketRecord(record) {
   }
   const timestamp = Date.parse(`${record.day}T00:00:00+08:00`);
   if (!Number.isFinite(timestamp) || marketDay(timestamp) !== record.day) return false;
+  const offers = offersForDay(record.day);
   return Object.entries(record.purchased).every(([packId, quantity]) => {
-    const offer = OFFERS.find(item => item.packId === packId);
+    const offer = offers.find(item => item.packId === packId);
     return offer && Number.isSafeInteger(quantity) && quantity >= 0 && quantity <= offer.stock;
   });
 }
@@ -42,7 +49,7 @@ export function getMarket(state, now = Date.now()) {
   return {
     day,
     freeAvailable: !current?.freeClaimed,
-    offers: OFFERS.map(({ packId, price, stock }) => ({
+    offers: offersForDay(day).map(({ packId, price, stock }) => ({
       packId,
       price,
       remaining: stock - (current?.purchased[packId] ?? 0),

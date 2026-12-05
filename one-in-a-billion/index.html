@@ -8,7 +8,7 @@
   <title>One in a Billion · 亿中一人</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/art.css">
-  <link rel="stylesheet" href="css/market.css">
+  <link rel="stylesheet" href="css/market.css?v=1.5">
   <link rel="stylesheet" href="css/collection.css">
 </head>
 <body>
@@ -130,6 +130,13 @@
           </div>
           <button class="button primary" id="market-free" type="button">免费领取</button>
         </article>
+        <section class="section-block" id="market-theme" aria-labelledby="market-theme-title">
+          <div class="section-heading market-offers-heading">
+            <h2 id="market-theme-title">今日地区主题</h2>
+            <button class="text-button" id="market-odds" type="button">查看抽取概率</button>
+          </div>
+          <div id="market-theme-offer"></div>
+        </section>
         <section class="section-block" aria-labelledby="market-offers-title">
           <div class="section-heading market-offers-heading">
             <h2 id="market-offers-title">今日卡包</h2>
@@ -203,9 +210,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.4</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.5</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.4"></script>
+  <script type="module" src="js/app.js?v=1.5"></script>
 </body>
 </html>
