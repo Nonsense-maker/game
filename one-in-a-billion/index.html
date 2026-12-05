@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/life.css">
   <link rel="stylesheet" href="css/reveal.css">
   <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/browse.css">
 </head>
 <body>
   <div class="app-shell">
@@ -100,13 +101,19 @@
           <button class="atlas-tab" data-atlas-mode="achievements" role="tab">成就 <span id="claimable-count" class="hidden"></span></button>
         </div>
         <div id="collection-summary"></div>
-        <div class="filter-row" id="atlas-filters">
-          <label class="search-field"><span>⌕</span><input id="atlas-search" type="search" placeholder="搜索姓名、职业或地区" autocomplete="off"></label>
-          <select id="rarity-filter" aria-label="按稀有度筛选"><option value="">全部稀有度</option></select>
-          <select id="source-filter" aria-label="按人物来源筛选"><option value="">全部来源</option><option value="historical">真实名人</option><option value="generated">虚构普通人</option></select>
-          <select id="card-status-filter" class="hidden" aria-label="按卡牌状态筛选">
-            <option value="">全部卡牌</option><option value="favorite">已收藏</option><option value="locked">已锁定</option>
-          </select>
+        <div class="filter-row atlas-filter-bar" id="atlas-filters">
+          <label class="search-field"><span aria-hidden="true">⌕</span><input id="atlas-search" type="search" aria-label="搜索人物" placeholder="搜索姓名、职业或地区" autocomplete="off"></label>
+          <details class="atlas-filter-options" id="atlas-filter-options">
+            <summary id="atlas-filter-label">筛选</summary>
+            <div class="atlas-filter-fields">
+              <label>稀有度<select id="rarity-filter"><option value="">全部稀有度</option></select></label>
+              <label>人物来源<select id="source-filter"><option value="">全部来源</option><option value="historical">真实名人</option><option value="generated">虚构普通人</option></select></label>
+              <label class="hidden" id="atlas-status-field">卡牌状态<select id="card-status-filter">
+                <option value="">全部卡牌</option><option value="favorite">已收藏</option><option value="locked">已锁定</option>
+              </select></label>
+              <button class="text-button atlas-clear-button" id="atlas-clear-filters" type="button">清除筛选</button>
+            </div>
+          </details>
         </div>
         <div class="recycle-toolbar hidden" id="recycle-toolbar">
           <div><strong id="recycle-summary">可回收重复卡：0 张</strong><small id="recycle-protection">每个人物的年龄版本至少留一张；收藏、锁定、SSR与UR受到保护。</small></div>
@@ -163,7 +170,7 @@
             <h2 id="market-offers-title">今日卡包</h2>
             <span class="market-reset">北京时间每日 00:00 刷新</span>
           </div>
-          <div class="pack-grid" id="market-offers"></div>
+          <div class="market-list" id="market-offers"></div>
         </section>
       </section>
 
@@ -231,9 +238,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.9</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.10</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.9"></script>
+  <script type="module" src="js/app.js?v=1.10"></script>
 </body>
 </html>

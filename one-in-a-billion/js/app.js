@@ -73,13 +73,29 @@ function bindUI(){
   });
   window.addEventListener("focus", refreshMarketAtMidnight);
   window.setInterval(refreshMarketAtMidnight, 15000);
-  $$('[data-atlas-mode]').forEach(button=>button.addEventListener("click",()=>{atlasMode=button.dataset.atlasMode;selectedRecycle.clear();duplicateFilter=false;atlasPage=0;renderAtlas();}));
+  $$("[data-atlas-mode]").forEach(button => button.addEventListener("click", () => {
+    if (atlasMode !== button.dataset.atlasMode && $("#atlas-filter-options")) {
+      $("#atlas-filter-options").open = false;
+    }
+    atlasMode = button.dataset.atlasMode;
+    selectedRecycle.clear();
+    duplicateFilter = false;
+    atlasPage = 0;
+    renderAtlas();
+  }));
   const refreshFilter = () => { atlasPage = 0; renderAtlasGrid(); };
   $("#atlas-search").addEventListener("input",refreshFilter);
   $("#rarity-filter").addEventListener("change",refreshFilter);
   $("#source-filter").addEventListener("change",refreshFilter);
   $("#card-status-filter").addEventListener("change",refreshFilter);
   $("#recycle-rarity").addEventListener("change",refreshFilter);
+  $("#atlas-clear-filters")?.addEventListener("click", () => {
+    $("#rarity-filter").value = "";
+    $("#source-filter").value = "";
+    $("#card-status-filter").value = "";
+    refreshFilter();
+    $("#atlas-filter-label").focus();
+  });
   $("#atlas-prev").addEventListener("click", () => { atlasPage--; renderAtlasGrid(); });
   $("#atlas-next").addEventListener("click", () => { atlasPage++; renderAtlasGrid(); });
   $("#filter-duplicates").addEventListener("click",filterDuplicates);
@@ -259,13 +275,12 @@ function renderMarket() {
     const price = `◈ ${offer.price}`;
     const label = soldOut ? "今日售罄" : canAfford ? `${price} 兑换 1 包` : `${price} · 见闻币不足`;
     const card = document.createElement("article");
-    card.className = "pack-card";
     card.dataset.pack = pack.id;
     card.style.setProperty("--pack-color", pack.color);
     const button = `<button class="button ${enabled ? "primary" : "secondary"}" data-buy-pack="${pack.id}"
       type="button" ${enabled ? "" : "disabled"}>${label}</button>`;
     if (pack.themeRegion) {
-      card.classList.add("theme-offer");
+      card.className = "pack-card theme-offer";
       card.dataset.themeRegion = pack.themeRegion;
       card.innerHTML = `
         <span class="pack-icon" aria-hidden="true">${pack.icon}</span>
@@ -277,14 +292,13 @@ function renderMarket() {
       themeOffer.append(card);
       continue;
     }
+    card.className = "market-row";
     card.innerHTML = `
-      <div class="pack-top">
-        <span class="pack-icon" aria-hidden="true">${pack.icon}</span>
-        <span class="pack-count">剩余 ${offer.remaining} 包</span>
+      <span class="market-row-icon" aria-hidden="true">${pack.icon}</span>
+      <div class="market-row-copy">
+        <h3>${esc(pack.name)}</h3><p>${pack.cards} 张卡 · ${pack.xp} XP</p>
       </div>
-      <h3>${esc(pack.name)}</h3>
-      <p class="pack-desc">${esc(pack.subtitle)}</p>
-      <div class="pack-meta"><span>${pack.cards} 张卡</span><span>${pack.xp} XP</span></div>
+      <span class="pack-count">剩余 ${offer.remaining} 包</span>
       ${button}`;
     offers.append(card);
   }
@@ -345,7 +359,7 @@ function renderAtlas(){
   const viewingAchievements = atlasMode === "achievements";
   $("#collection-summary").classList.toggle("hidden", atlasMode !== "people");
   $("#atlas-filters").classList.toggle("hidden", !browsingCards);
-  $("#card-status-filter").classList.toggle("hidden", atlasMode !== "cards");
+  ($("#atlas-status-field") ?? $("#card-status-filter")).classList.toggle("hidden", atlasMode !== "cards");
   $("#recycle-toolbar").classList.toggle("hidden",atlasMode!=="recycle");
   $("#atlas-grid").classList.toggle("hidden", viewingAchievements);
   $("#achievement-panel").classList.toggle("hidden", !viewingAchievements);
@@ -356,17 +370,21 @@ function renderAtlas(){
     return;
   }
   if (atlasMode === "people") renderCollectionSummary($("#collection-summary"), state, HISTORICAL_PEOPLE);
-  if(atlasMode==="recycle"){$("#atlas-search").value="";$("#rarity-filter").value="";$("#source-filter").value="";}
   renderAtlasGrid();
 }
 
 function renderAtlasGrid(){
   if(!state || activeView !== "atlas" || atlasMode === "achievements")return;
   const grid=$("#atlas-grid");grid.replaceChildren();
-  const q=$("#atlas-search").value.trim().toLocaleLowerCase();
+  const q=atlasMode==="recycle" ? "" : $("#atlas-search").value.trim().toLocaleLowerCase();
   const rarityFilter=atlasMode==="recycle"?$("#recycle-rarity").value:$("#rarity-filter").value;
   const sourceFilter=atlasMode==="recycle"?"":$("#source-filter").value;
   const cardStatus = atlasMode === "cards" ? $("#card-status-filter").value : "";
+  if (atlasMode !== "recycle" && $("#atlas-filter-label")) {
+    const activeCount = [rarityFilter, sourceFilter, cardStatus].filter(Boolean).length;
+    $("#atlas-filter-label").textContent = activeCount ? `筛选 · ${activeCount} 项` : "筛选";
+    $("#atlas-clear-filters").hidden = activeCount === 0;
+  }
   const map=personMap();let entries=[];let duplicateLookup=new Map();
   const heldByPerson = new Map();
   if(atlasMode==="people"){
