@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="stylesheet" href="css/market.css">
+  <link rel="stylesheet" href="css/collection.css">
 </head>
 <body>
   <div class="app-shell">
@@ -75,11 +76,16 @@
           <button class="atlas-tab active" data-atlas-mode="people" role="tab">人生档案 <span id="discover-count">0</span></button>
           <button class="atlas-tab" data-atlas-mode="cards" role="tab">持有卡牌 <span id="held-count">0</span></button>
           <button class="atlas-tab" data-atlas-mode="recycle" role="tab">重复回收</button>
+          <button class="atlas-tab" data-atlas-mode="achievements" role="tab">成就 <span id="claimable-count" class="hidden"></span></button>
         </div>
+        <div id="collection-summary"></div>
         <div class="filter-row" id="atlas-filters">
           <label class="search-field"><span>⌕</span><input id="atlas-search" type="search" placeholder="搜索姓名、职业或地区" autocomplete="off"></label>
           <select id="rarity-filter" aria-label="按稀有度筛选"><option value="">全部稀有度</option></select>
           <select id="source-filter" aria-label="按人物来源筛选"><option value="">全部来源</option><option value="historical">真实名人</option><option value="generated">虚构普通人</option></select>
+          <select id="card-status-filter" class="hidden" aria-label="按卡牌状态筛选">
+            <option value="">全部卡牌</option><option value="favorite">已收藏</option><option value="locked">已锁定</option>
+          </select>
         </div>
         <div class="recycle-toolbar hidden" id="recycle-toolbar">
           <div><strong id="recycle-summary">可回收重复卡：0 张</strong><small id="recycle-protection">每个人物的年龄版本至少留一张；收藏、锁定、SSR与UR受到保护。</small></div>
@@ -96,6 +102,13 @@
           <span id="atlas-page-status" aria-live="polite"></span>
           <button type="button" class="button secondary" id="atlas-next">下一页</button>
         </nav>
+        <section class="achievement-panel hidden" id="achievement-panel" aria-labelledby="achievement-title">
+          <div class="section-heading">
+            <h2 id="achievement-title">旅程成就</h2>
+            <span class="muted" id="achievement-summary"></span>
+          </div>
+          <div class="achievement-grid" id="achievement-list"></div>
+        </section>
       </section>
 
       <section class="view" id="view-market" aria-labelledby="market-title">
@@ -190,9 +203,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.3</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.4</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=1.4"></script>
 </body>
 </html>

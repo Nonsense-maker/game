@@ -1,6 +1,7 @@
 import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js";
 import { recyclableCards, recyclingReward } from "./engine.js";
 import { applyMarketAction, isValidMarketRecord } from "./market.js";
+import { applyAchievementClaim, isValidAchievementRecord } from "./achievements.js";
 
 const DB_NAME = "one-in-a-billion-alpha1";
 const DB_VERSION = 1;
@@ -144,6 +145,17 @@ export async function transactMarket({ action, packId, day, now, expectedUpdated
   return saved.state;
 }
 
+export async function claimAchievement({ id, expectedUpdatedAt } = {}) {
+  const saved = await mutatePlayer({
+    expectedUpdatedAt,
+    change(state) {
+      if (!state) throw new Error("请先加载本地存档。");
+      return { state: applyAchievementClaim(state, id) };
+    },
+  });
+  return saved.state;
+}
+
 export async function saveCard(card, { flag, expectedUpdatedAt } = {}) {
   const saved = await mutatePlayer({
     stores: ["cards"],
@@ -215,6 +227,9 @@ export function prepareSnapshot(snapshot) {
   }
   if (!isValidMarketRecord(player.market)) {
     throw new Error("存档的市场购买记录无效。");
+  }
+  if (!isValidAchievementRecord(player.achievements)) {
+    throw new Error("存档的成就领取记录无效。");
   }
 
   const people = new Map(HISTORICAL_PEOPLE.map(person => [person.personId, person]));

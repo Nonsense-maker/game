@@ -1,8 +1,10 @@
 import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js";
 import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js";
-import { commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js";
+import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.4";
 import { drawPortrait } from "./portrait.js";
 import { getMarket } from "./market.js";
+import { getAchievements } from "./achievements.js";
+import { renderCollectionSummary } from "./collection.js";
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
@@ -72,11 +74,16 @@ function bindUI(){
   $("#atlas-search").addEventListener("input",refreshFilter);
   $("#rarity-filter").addEventListener("change",refreshFilter);
   $("#source-filter").addEventListener("change",refreshFilter);
+  $("#card-status-filter").addEventListener("change",refreshFilter);
   $("#recycle-rarity").addEventListener("change",refreshFilter);
   $("#atlas-prev").addEventListener("click", () => { atlasPage--; renderAtlasGrid(); });
   $("#atlas-next").addEventListener("click", () => { atlasPage++; renderAtlasGrid(); });
   $("#filter-duplicates").addEventListener("click",filterDuplicates);
   $("#recycle-selected").addEventListener("click",recycleSelected);
+  $("#achievement-list").addEventListener("click", event => {
+    const button = event.target.closest("[data-claim-achievement]");
+    if (button) collectAchievementReward(button.dataset.claimAchievement);
+  });
   $("#odds-open").addEventListener("click",showOdds);
   $("#export-save").addEventListener("click",downloadSave);
   $("#import-save").addEventListener("change",importSave);
@@ -125,6 +132,11 @@ function renderProfile(){
   $("#market-coins").textContent = coins;
   $("#discover-count").textContent=Object.keys(state.discovered||{}).length;
   $("#held-count").textContent=cards.length;
+  const claimable = getAchievements(state).filter(item => !item.claimed && item.progress >= item.target).length;
+  const badge = $("#claimable-count");
+  badge.textContent = claimable;
+  badge.classList.toggle("hidden", claimable === 0);
+  badge.setAttribute("aria-label", `${claimable} 项成就可领奖`);
   $("#save-meta").textContent=`最近保存：${new Date(state.updatedAt||state.createdAt||Date.now()).toLocaleString("zh-CN",{dateStyle:"medium",timeStyle:"short"})} · 自动存档正常`;
 }
 
@@ -244,18 +256,32 @@ function renderAtlas(){
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", active);
   });
-  $("#atlas-filters").classList.toggle("hidden",atlasMode==="recycle");
+  const browsingCards = atlasMode === "people" || atlasMode === "cards";
+  const viewingAchievements = atlasMode === "achievements";
+  $("#collection-summary").classList.toggle("hidden", atlasMode !== "people");
+  $("#atlas-filters").classList.toggle("hidden", !browsingCards);
+  $("#card-status-filter").classList.toggle("hidden", atlasMode !== "cards");
   $("#recycle-toolbar").classList.toggle("hidden",atlasMode!=="recycle");
+  $("#atlas-grid").classList.toggle("hidden", viewingAchievements);
+  $("#achievement-panel").classList.toggle("hidden", !viewingAchievements);
+  if (viewingAchievements) {
+    $("#atlas-empty").classList.add("hidden");
+    $("#atlas-pages").classList.add("hidden");
+    renderAchievements();
+    return;
+  }
+  if (atlasMode === "people") renderCollectionSummary($("#collection-summary"), state, HISTORICAL_PEOPLE);
   if(atlasMode==="recycle"){$("#atlas-search").value="";$("#rarity-filter").value="";$("#source-filter").value="";}
   renderAtlasGrid();
 }
 
 function renderAtlasGrid(){
-  if(!state || activeView !== "atlas")return;
+  if(!state || activeView !== "atlas" || atlasMode === "achievements")return;
   const grid=$("#atlas-grid");grid.replaceChildren();
   const q=$("#atlas-search").value.trim().toLocaleLowerCase();
   const rarityFilter=atlasMode==="recycle"?$("#recycle-rarity").value:$("#rarity-filter").value;
   const sourceFilter=atlasMode==="recycle"?"":$("#source-filter").value;
+  const cardStatus = atlasMode === "cards" ? $("#card-status-filter").value : "";
   const map=personMap();let entries=[];let duplicateLookup=new Map();
   const heldByPerson = new Map();
   if(atlasMode==="people"){
@@ -269,7 +295,8 @@ function renderAtlasGrid(){
       person:map.get(id),card:heldByPerson.get(id)?.latest,record,
     })).filter(entry=>entry.person);
   }else if(atlasMode==="cards"){
-    entries=[...cards].sort(cardSort).map(card=>({person:map.get(card.personId),card})).filter(entry=>entry.person);
+    entries=cards.filter(card => !cardStatus || card[cardStatus] === true).sort(cardSort)
+      .map(card=>({person:map.get(card.personId),card})).filter(entry=>entry.person);
   }else{
     const dupes=recyclableCards(cards);duplicateLookup=new Map(dupes.map(card=>[card.cardId,card]));
     const visible=duplicateFilter?dupes:[...cards];
@@ -297,12 +324,66 @@ function renderAtlasGrid(){
   $("#atlas-page-status").textContent = `第 ${atlasPage + 1} / ${pages} 页 · 共 ${entries.length} 项`;
   const empty=$("#atlas-empty");empty.classList.toggle("hidden",entries.length>0);
   if(!entries.length){
-    if(atlasMode==="people"){$("#atlas-empty h3").textContent="旅程才刚刚开始";$("#atlas-empty p").textContent="打开第一包卡牌，这里就会留下相遇的记录。";}
+    if((q || rarityFilter || sourceFilter || cardStatus) && atlasMode !== "recycle") {
+      $("#atlas-empty h3").textContent="没有符合条件的记录";
+      $("#atlas-empty p").textContent="可以清除搜索或调整筛选条件。";
+    }
+    else if(atlasMode==="people"){$("#atlas-empty h3").textContent="旅程才刚刚开始";$("#atlas-empty p").textContent="打开第一包卡牌，这里就会留下相遇的记录。";}
     else if(atlasMode==="cards"){$("#atlas-empty h3").textContent="现在还没有持有卡牌";$("#atlas-empty p").textContent="曾经发现的人物仍会留在“人生档案”里。";}
     else{$("#atlas-empty h3").textContent=duplicateFilter?"没有可回收的重复卡":"没有符合条件的卡牌";$("#atlas-empty p").textContent="同一人物、同一年龄的重复副本才可以回收，收藏和锁定卡会保留。";}
   }
   $("#held-count").textContent=cards.length;
   $("#discover-count").textContent=Object.keys(state.discovered||{}).length;
+}
+
+function rewardLabel({coins, packId, quantity}) {
+  const parts = [];
+  if (coins) parts.push(`◈ ${coins} 见闻币`);
+  if (packId) parts.push(`${MARKET_PACKS.get(packId).name} × ${quantity}`);
+  return parts.join(" · ");
+}
+
+function renderAchievements() {
+  const milestones = getAchievements(state);
+  const claimed = milestones.filter(item => item.claimed).length;
+  $("#achievement-summary").textContent = `已领奖 ${claimed} / ${milestones.length}`;
+  $("#achievement-list").innerHTML = milestones.map(item => {
+    const ready = item.progress >= item.target && !item.claimed;
+    const label = item.claimed ? "已领取" : ready ? "领奖" : "未达成";
+    return `
+      <article class="achievement-card" data-status="${item.claimed ? "claimed" : ready ? "ready" : "pending"}" data-achievement="${esc(item.id)}">
+        <div class="achievement-copy">
+          <h3>${esc(item.title)}</h3>
+          <p>${esc(item.description)}</p>
+        </div>
+        <div class="achievement-progress">
+          <progress value="${Math.min(item.progress, item.target)}" max="${item.target}" aria-label="${esc(item.title)}进度"></progress>
+          <span>${Math.min(item.progress, item.target)} / ${item.target}</span>
+        </div>
+        <div class="achievement-actions">
+          <span class="achievement-reward">${esc(rewardLabel(item.reward))}</span>
+          <button class="button ${ready ? "primary" : "secondary"}" type="button" data-claim-achievement="${esc(item.id)}"
+            ${ready && !busy ? "" : "disabled"}>${label}</button>
+        </div>
+      </article>`;
+  }).join("");
+}
+
+async function collectAchievementReward(id) {
+  if (busy) return;
+  const milestone = getAchievements(state).find(item => item.id === id);
+  if (!milestone || milestone.claimed || milestone.progress < milestone.target) return;
+  busy = true;
+  renderAchievements();
+  try {
+    state = await claimAchievement({id, expectedUpdatedAt: state.updatedAt});
+    showToast(`已领取 ${rewardLabel(milestone.reward)}`);
+  } catch (error) {
+    await handleWriteError(error, "领奖失败，请重试。");
+  } finally {
+    busy = false;
+    renderAll();
+  }
 }
 
 function makeTile(person,card,{record,duplicate,selected,heldCount=0}={}){
