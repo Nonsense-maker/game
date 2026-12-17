@@ -90,6 +90,24 @@
   height: 4px;
 }
 
+button.collection-region-label {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.collection-region-label:hover,
+button.collection-region-label[aria-pressed="true"] {
+  border-color: #c8dac9;
+  background: #e0ece0;
+}
+
 .achievement-grid,
 .achievement-list {
   display: grid;

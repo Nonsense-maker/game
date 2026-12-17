@@ -12,6 +12,8 @@ const SCENES = {
   "北美洲": { terrain: "forest", sky: "#8fabb7", horizon: "#e1c4a1", far: "#788c9c", near: "#567b78", floor: "#405c5d" },
   "南美洲": { terrain: "mountains", sky: "#a0ac91", horizon: "#edc78b", far: "#8e837f", near: "#687b61", floor: "#4d654f" },
   "大洋洲": { terrain: "coast", sky: "#88b7b5", horizon: "#ebc99c", far: "#679b9e", near: "#547d7f", floor: "#526d61" },
+  "jurassic-coast": { terrain: "coast", sky: "#a3b7bc", horizon: "#d9c3a0", far: "#a29479", near: "#8c715d", floor: "#636155" },
+  "central-ranges": { terrain: "ranges", sky: "#8fb1be", horizon: "#ebc183", far: "#aa777c", near: "#ab624a", floor: "#9a7055" },
 };
 
 const SKIN = [
@@ -113,6 +115,33 @@ const PORTRAIT_DETAILS = {
     hair: "long", careerHair: "nemes", garment: 6, skin: 1,
     accessory: "royal-collar", symbol: "sun", careerAge: 32,
   },
+  // Anning's bonnet and ammonite take cues from the Geological Society portrait.
+  "real-mary-anning": {
+    hair: "knot", careerHair: "bonnet", garment: 0, skin: 3, scene: "jurassic-coast",
+    accessory: "neck-ribbon", symbol: "ammonite", careerAge: 12,
+  },
+  // The eclipse diagram recalls Wang's lamp, tabletop and mirror demonstration.
+  "real-wang-zhenyi": {
+    hair: "knot", garment: 8, careerGarment: 4, skin: 2,
+    accessory: "scholar-robe", symbol: "eclipse-model", careerAge: 18,
+  },
+  "real-tesla": {
+    hair: "crop", careerHair: "side-part", garment: 5, careerGarment: 1, skin: 3,
+    accessory: "moustache", accessoryAge: 24, symbol: "tesla-coil", careerAge: 34,
+  },
+  "real-albert-namatjira": {
+    hair: "short-curls", garment: 5, careerGarment: 6, skin: 4, scene: "central-ranges",
+    accessory: "white-collar", symbol: "watercolours", careerAge: 32,
+  },
+  "real-mercedes-sosa": {
+    hair: "long", garment: 2, careerGarment: 9, skin: 2,
+    accessory: "poncho", accessoryAge: 30, symbol: "microphone", careerAge: 20,
+  },
+  // The portrait and violin reference the National Portrait Gallery's Zitkála-Šá record.
+  "real-zitkala-sa": {
+    hair: "long", careerHair: "braids", garment: 2, careerGarment: 6, skin: 1,
+    accessory: "white-collar", symbol: "violin", careerAge: 22,
+  },
 };
 
 function hash(value) {
@@ -183,6 +212,12 @@ function background({ box, shape }, scene, random, period) {
       tree(box, 15, 64, 13, floor);
       tree(box, 81, 59, 17, near);
     }
+  } else if (terrain === "ranges") {
+    shape("#cc8c60", [[0, 63], [21, 58], [34, 62], [46, 61], [57, 71], [74, 66], [96, 60], [96, 82], [0, 82]]);
+    shape("#dfae78", [[0, 80], [19, 77], [33, 79], [51, 74], [77, 78], [96, 75], [96, 81], [0, 86]]);
+    tree(box, 15, 63, 12, "#6a755e");
+    tree(box, 82, 55, 17, "#65745d");
+    box("#e0b690", 82, 65, 1, 15);
   } else if (terrain === "town") {
     const modern = /现代|近代|当代/.test(period);
     for (const [x, y, w] of [[6, 61, 12], [17, 52, 12], [75, 53, 14], [86, 60, 10]]) {
@@ -309,7 +344,7 @@ function figure(context, person, details, appearance, age) {
   }
   drawAccessory(box, shape, accessory, coatTrim, ink);
   const symbol = inCareer ? details.symbol || propFor(person) : child ? "lantern" : "book";
-  drawProp(box, symbol);
+  drawProp(box, shape, symbol);
   context.restore();
 }
 
@@ -411,6 +446,29 @@ function drawHair(box, shape, style, hair, shadow, ink, age, headwearColor) {
       box(gold, 9, y, edge - 8, 1);
     }
   }
+  if (style === "bonnet") {
+    shape(ink, [[-19, -65], [-18, -72], [-12, -78], [4, -79], [12, -75], [16, -66],
+      [13, -50], [10, -48], [11, -64], [-11, -64], [-12, -51], [-16, -53]]);
+    shape("#c7a578", [[-18, -66], [-16, -72], [-11, -76], [4, -77], [11, -74],
+      [14, -67], [12, -56], [10, -66], [-12, -66], [-14, -55]]);
+    box("#ecddbe", -12, -67, 24, 3);
+    box("#ecddbe", -14, -64, 2, 11);
+    box("#ecddbe", 11, -65, 2, 11);
+    box("#a88362", -16, -71, 28, 2);
+  }
+  if (style === "side-part") {
+    shape(hair, [[-14, -61], [-14, -68], [-9, -73], [4, -73], [13, -69], [13, -61],
+      [9, -65], [4, -68], [0, -65], [-10, -64], [-12, -59]]);
+    shape(shadow, [[-11, -69], [-5, -72], [4, -72], [-2, -68], [-10, -67]]);
+  }
+  if (style === "braids") {
+    for (const [x, end] of [[-14, -29], [9, -26]]) {
+      shape(ink, [[x - 1, -64], [x + 5, -61], [x + 5, end], [x, end + 2], [x - 1, -44]]);
+      box(hair, x, -59, 4, end + 57);
+      for (let y = -54; y < end - 2; y += 4) box(shadow, x + ((y + 54) % 8 === 0 ? 1 : 0), y, 3, 1);
+      box("#b1725b", x, end - 3, 5, 2);
+    }
+  }
 }
 
 function drawAccessory(box, shape, accessory, trim, ink) {
@@ -462,10 +520,29 @@ function drawAccessory(box, shape, accessory, trim, ink) {
       shape("#508389", [[-10, -38], [-8, -39], [1, -32], [9, -39], [12, -37], [1, -29]]);
       for (const x of [-8, -5, -2, 1, 4, 7, 10]) box("#e0bf73", x, -33 + Math.min(3, 4 - Math.abs(x - 1) / 3), 1, 2);
       break;
+    case "neck-ribbon":
+      box("#a8584f", -6, -42, 12, 2);
+      shape("#b76255", [[-7, -40], [-2, -41], [1, -38], [6, -40], [7, -36], [2, -35], [3, -31], [-1, -34], [-3, -32], [-3, -36], [-7, -36]]);
+      box("#d48b6d", -2, -39, 4, 2);
+      break;
+    case "scholar-robe":
+      shape("#c3ac99", [[-11, -40], [-7, -41], [7, -31], [13, -30], [13, -27], [6, -28]]);
+      box("#a582a8", -15, -20, 5, 2);
+      box("#a582a8", 10, -20, 5, 2);
+      break;
+    case "moustache":
+      shape(ink, [[-6, -49], [-3, -51], [3, -51], [7, -48], [4, -47], [0, -48], [-4, -47]]);
+      break;
+    case "poncho":
+      shape("#46383d", [[-20, -33], [-9, -41], [0, -35], [9, -41], [19, -34], [23, -22],
+        [11, -16], [0, -13], [-11, -16], [-23, -22]]);
+      shape("#a45358", [[-19, -30], [-16, -33], [0, -23], [16, -33], [20, -29], [0, -19]]);
+      shape("#d08767", [[-17, -27], [0, -22], [17, -27], [18, -25], [0, -20], [-18, -25]]);
+      break;
   }
 }
 
-function drawProp(box, symbol) {
+function drawProp(box, shape, symbol) {
   const rim = "#393133";
   const gilt = "#d7ad6a";
   const paper = "#eadbb0";
@@ -577,6 +654,52 @@ function drawProp(box, symbol) {
       }
       box(rim, 19, -15, 2, 4);
       break;
+    case "ammonite":
+      shape(rim, [[17, -29], [24, -29], [29, -25], [29, -18], [25, -15], [16, -15], [13, -20], [13, -24]]);
+      shape("#9f8a73", [[17, -28], [24, -28], [28, -24], [28, -19], [24, -16], [16, -17], [14, -21], [14, -24]]);
+      box(paper, 17, -26, 7, 1);
+      box(paper, 24, -25, 2, 6);
+      box(paper, 18, -19, 7, 1);
+      box(paper, 17, -23, 2, 4);
+      box(paper, 19, -23, 4, 1);
+      box(paper, 22, -22, 1, 2);
+      break;
+    case "eclipse-model":
+      box(rim, 12, -26, 19, 12);
+      box(paper, 13, -25, 17, 10);
+      box("#b87755", 14, -22, 3, 4);
+      box(gilt, 15, -23, 1, 6);
+      box("#ad875f", 19, -20, 5, 2);
+      box("#ad875f", 21, -18, 1, 2);
+      box("#60838a", 26, -22, 3, 4);
+      box("#95b3aa", 27, -22, 2, 2);
+      break;
+    case "tesla-coil":
+      box(rim, 14, -17, 15, 4);
+      box(rim, 17, -27, 9, 10);
+      box("#828a8e", 14, -29, 15, 3);
+      box("#d0d5d1", 16, -30, 11, 2);
+      for (const y of [-25, -23, -21, -19]) box("#ce9469", 18, y, 7, 1);
+      shape("#bfe5de", [[21, -31], [26, -38], [27, -37], [24, -34], [30, -35], [26, -31], [26, -33]]);
+      box(gilt, 15, -16, 13, 1);
+      break;
+    case "watercolours":
+      box(rim, 12, -26, 17, 13);
+      box(paper, 13, -25, 15, 10);
+      box("#95b1ae", 14, -24, 13, 4);
+      shape("#c48166", [[14, -19], [19, -22], [22, -22], [27, -19], [27, -17], [14, -17]]);
+      box("#8c9978", 16, -20, 2, 3);
+      box(rim, 29, -29, 2, 13);
+      box(gilt, 29, -25, 1, 8);
+      break;
+    case "violin":
+      shape(rim, [[15, -18], [14, -22], [17, -25], [21, -24], [27, -31], [30, -31],
+        [30, -28], [24, -22], [25, -19], [22, -15], [18, -14]]);
+      shape("#c1865c", [[15, -21], [17, -24], [21, -23], [28, -30], [29, -29], [23, -22],
+        [24, -19], [21, -16], [18, -15], [16, -17]]);
+      shape("#e6be81", [[17, -18], [22, -22], [28, -29], [23, -22], [18, -17]]);
+      box(rim, 18, -20, 3, 1);
+      break;
     case "coin":
     case "compass":
     case "sun":
@@ -635,10 +758,11 @@ export function drawPortrait(canvas, person, artSeed = 0, ageYears = 0) {
   canvas.height = HEIGHT;
   context.imageSmoothingEnabled = false;
   const age = Math.max(0, Number(ageYears) || 0);
+  const details = PORTRAIT_DETAILS[person.personId] || {};
   const appearance = randomFrom(hash(person.personId || person.name));
-  const scene = SCENES[person.region] || SCENES["东亚"];
+  const scene = SCENES[details.scene || person.region] || SCENES["东亚"];
   const sprite = pixels(context);
   background(sprite, scene, randomFrom(hash(`${person.personId}:${artSeed}`)), person.period || "");
-  figure(context, person, PORTRAIT_DETAILS[person.personId] || {}, appearance, age);
+  figure(context, person, details, appearance, age);
   edge(sprite, person.rarity);
 }

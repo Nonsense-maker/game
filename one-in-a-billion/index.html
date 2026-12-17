@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="stylesheet" href="css/market.css?v=1.5">
-  <link rel="stylesheet" href="css/collection.css">
+  <link rel="stylesheet" href="css/collection.css?v=1.12">
   <link rel="stylesheet" href="css/life.css">
   <link rel="stylesheet" href="css/reveal.css">
   <link rel="stylesheet" href="css/home.css?v=1.11">
@@ -108,6 +108,7 @@
             <div class="atlas-filter-fields">
               <label>稀有度<select id="rarity-filter"><option value="">全部稀有度</option></select></label>
               <label>人物来源<select id="source-filter"><option value="">全部来源</option><option value="historical">真实名人</option><option value="generated">虚构普通人</option></select></label>
+              <label>地区<select id="region-filter"><option value="">全部地区</option></select></label>
               <label class="hidden" id="atlas-status-field">卡牌状态<select id="card-status-filter">
                 <option value="">全部卡牌</option><option value="favorite">已收藏</option><option value="locked">已锁定</option>
               </select></label>
@@ -238,9 +239,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.11</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.12</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.11"></script>
+  <script type="module" src="js/app.js?v=1.12"></script>
 </body>
 </html>

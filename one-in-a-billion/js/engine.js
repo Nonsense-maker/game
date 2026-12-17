@@ -1,5 +1,5 @@
-import { HISTORICAL_PEOPLE, PACKS, RARITIES, RARITY_META, TALENT_BANK, hashString, rarityForImpact } from "./data.js";
-import { getThemeCandidates } from "./themes.js";
+import { HISTORICAL_PEOPLE, PACKS, RARITIES, RARITY_META, TALENT_BANK, hashString, rarityForImpact } from "./data.js?v=1.12";
+import { getThemeCandidates } from "./themes.js?v=1.12";
 
 const REGIONS = [
   {name:"东亚", places:["江南水乡","关中平原","京都城下","朝鲜半岛南部"], eras:[[-700,-200,"先秦"],[200,900,"古代王朝"],[960,1640,"宋元明时期"],[1650,1910,"近代王朝"],[1911,2000,"近现代"]], jobs:["农人","织工","木匠","药师","抄书人","船工","陶匠","村塾先生","商贩"]},

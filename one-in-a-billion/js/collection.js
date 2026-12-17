@@ -65,7 +65,10 @@ export function renderCollectionSummary(container, state, catalog) {
   const list = element(document, "ul", "collection-region-list");
   for (const region of score.regions) {
     const item = element(document, "li", "collection-region");
-    const label = element(document, "div", "collection-region-label");
+    const label = element(document, "button", "collection-region-label");
+    label.type = "button";
+    label.dataset.collectionRegion = region.name;
+    label.setAttribute("aria-pressed", "false");
     label.append(
       element(document, "span", "", region.name),
       element(document, "span", "collection-count", `${region.found} / ${region.total}`),

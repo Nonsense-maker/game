@@ -1,11 +1,11 @@
-import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js";
-import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.5";
-import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.5";
-import { drawPortrait } from "./portrait.js?v=1.11";
-import { getMarket } from "./market.js?v=1.5";
-import { ALL_PACKS } from "./themes.js";
-import { getAchievements } from "./achievements.js";
-import { renderCollectionSummary } from "./collection.js";
+import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js?v=1.12";
+import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.12";
+import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.12";
+import { drawPortrait } from "./portrait.js?v=1.12";
+import { getMarket } from "./market.js?v=1.12";
+import { ALL_PACKS } from "./themes.js?v=1.12";
+import { getAchievements } from "./achievements.js?v=1.12";
+import { getCollectionSummary, renderCollectionSummary } from "./collection.js?v=1.12";
 import { getAgeVersions, getLifeSlice } from "./life.js";
 
 const $=(selector,root=document)=>root.querySelector(selector);
@@ -87,11 +87,22 @@ function bindUI(){
   $("#atlas-search").addEventListener("input",refreshFilter);
   $("#rarity-filter").addEventListener("change",refreshFilter);
   $("#source-filter").addEventListener("change",refreshFilter);
+  $("#region-filter")?.addEventListener("change",refreshFilter);
+  $("#collection-summary").addEventListener("click", event => {
+    const regionButton = event.target.closest("[data-collection-region]");
+    const regionSelect = $("#region-filter");
+    if (!regionButton || !regionSelect) return;
+    const region = regionButton.dataset.collectionRegion;
+    regionSelect.value = regionSelect.value === region ? "" : region;
+    refreshFilter();
+  });
   $("#card-status-filter").addEventListener("change",refreshFilter);
   $("#recycle-rarity").addEventListener("change",refreshFilter);
   $("#atlas-clear-filters")?.addEventListener("click", () => {
     $("#rarity-filter").value = "";
     $("#source-filter").value = "";
+    const regionSelect = $("#region-filter");
+    if (regionSelect) regionSelect.value = "";
     $("#card-status-filter").value = "";
     refreshFilter();
     $("#atlas-filter-label").focus();
@@ -379,12 +390,16 @@ function renderAtlasGrid(){
   const q=atlasMode==="recycle" ? "" : $("#atlas-search").value.trim().toLocaleLowerCase();
   const rarityFilter=atlasMode==="recycle"?$("#recycle-rarity").value:$("#rarity-filter").value;
   const sourceFilter=atlasMode==="recycle"?"":$("#source-filter").value;
+  const regionFilter = atlasMode === "recycle" ? "" : $("#region-filter")?.value || "";
   const cardStatus = atlasMode === "cards" ? $("#card-status-filter").value : "";
   if (atlasMode !== "recycle" && $("#atlas-filter-label")) {
-    const activeCount = [rarityFilter, sourceFilter, cardStatus].filter(Boolean).length;
+    const activeCount = [rarityFilter, sourceFilter, regionFilter, cardStatus].filter(Boolean).length;
     $("#atlas-filter-label").textContent = activeCount ? `筛选 · ${activeCount} 项` : "筛选";
     $("#atlas-clear-filters").hidden = activeCount === 0;
   }
+  $$("[data-collection-region]", $("#collection-summary")).forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.collectionRegion === regionFilter));
+  });
   const map=personMap();let entries=[];let duplicateLookup=new Map();
   const heldByPerson = new Map();
   if(atlasMode==="people"){
@@ -411,7 +426,11 @@ function renderAtlasGrid(){
     $("#recycle-selected").textContent=chosenCards.length?`一键回收 ${chosenCards.length} 张`:"一键回收所选";
     $("#filter-duplicates").textContent=duplicateFilter?"取消筛选":"一键筛选重复卡";
   }
-  entries=entries.filter(({person})=>!rarityFilter||person.rarity===rarityFilter).filter(({person})=>!sourceFilter||person.source===sourceFilter).filter(({person})=>!q||`${person.name} ${person.en||""} ${person.region} ${person.occupation} ${person.location}`.toLocaleLowerCase().includes(q));
+  entries = entries
+    .filter(({person}) => !rarityFilter || person.rarity === rarityFilter)
+    .filter(({person}) => !sourceFilter || person.source === sourceFilter)
+    .filter(({person}) => !regionFilter || person.region === regionFilter)
+    .filter(({person}) => !q || `${person.name} ${person.en || ""} ${person.region} ${person.occupation} ${person.location}`.toLocaleLowerCase().includes(q));
   const pages = Math.max(1, Math.ceil(entries.length / ATLAS_PAGE_SIZE));
   atlasPage = Math.max(0, Math.min(atlasPage, pages - 1));
   const first = atlasPage * ATLAS_PAGE_SIZE;
@@ -427,7 +446,7 @@ function renderAtlasGrid(){
   $("#atlas-page-status").textContent = `第 ${atlasPage + 1} / ${pages} 页 · 共 ${entries.length} 项`;
   const empty=$("#atlas-empty");empty.classList.toggle("hidden",entries.length>0);
   if(!entries.length){
-    if((q || rarityFilter || sourceFilter || cardStatus) && atlasMode !== "recycle") {
+    if((q || rarityFilter || sourceFilter || regionFilter || cardStatus) && atlasMode !== "recycle") {
       $("#atlas-empty h3").textContent="没有符合条件的记录";
       $("#atlas-empty p").textContent="可以清除搜索或调整筛选条件。";
     }
@@ -686,6 +705,8 @@ function updateRevealProgress() {
 function populateFilters(){
   const options=RARITIES.map(r=>`<option value="${r}">${r} · ${RARITY_META[r].label}</option>`).join("");
   $("#rarity-filter").insertAdjacentHTML("beforeend",options);$("#recycle-rarity").insertAdjacentHTML("beforeend",options);
+  const regions = getCollectionSummary(state, HISTORICAL_PEOPLE).regions;
+  $("#region-filter")?.append(...regions.map(({name}) => new Option(name, name)));
 }
 
 function filterDuplicates(){

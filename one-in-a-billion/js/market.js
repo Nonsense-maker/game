@@ -1,4 +1,4 @@
-import { getThemeOffer } from "./themes.js";
+import { getThemeOffer } from "./themes.js?v=1.12";
 
 const OFFERS = [
   { packId: "daily", price: 12, stock: 4 },

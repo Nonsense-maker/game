@@ -1,4 +1,4 @@
-import { HISTORICAL_PEOPLE } from "./data.js";
+import { HISTORICAL_PEOPLE } from "./data.js?v=1.12";
 
 const historicalRarity = new Map(HISTORICAL_PEOPLE.map(person => [person.personId, person.rarity]));
 const milestones = [
