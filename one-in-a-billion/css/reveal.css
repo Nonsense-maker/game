@@ -1,19 +1,122 @@
+#result-dialog {
+  --dialog-width: 896px;
+  width: min(var(--dialog-width), calc(100% - 20px));
+  max-height: calc(100dvh - 20px);
+  background: #fcfbf6;
+  border: 1px solid #e6e2d4;
+  color: var(--green-dark);
+}
+
+#result-dialog:has(.result-card:only-child) {
+  --dialog-width: 416px;
+}
+
+#result-dialog:has(.result-card:nth-child(2):last-child) {
+  --dialog-width: 548px;
+}
+
+#result-dialog:has(.result-card:nth-child(3):last-child) {
+  --dialog-width: 714px;
+}
+
+#result-dialog > .modal-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+  width: 44px;
+  height: 44px;
+  color: #4b5e51;
+  background: transparent;
+}
+
+#result-dialog > .modal-close:hover {
+  background: #efefe6;
+}
+
+#result-content {
+  container: result-panel / inline-size;
+  display: flex;
+  flex-direction: column;
+  max-height: min(880px, calc(100dvh - 22px));
+  padding: 22px;
+}
+
+#result-content h2 {
+  margin: 0 32px 5px;
+  font-size: clamp(17px, 4vw, 21px);
+  line-height: 1.35;
+  text-align: center;
+}
+
+#result-content .result-summary {
+  margin: 0 12px 8px;
+  color: #58665b;
+  font-size: 13px;
+  line-height: 1.65;
+  text-align: center;
+  text-wrap: balance;
+}
+
 #result-content .result-grid {
-  --card-portrait-height: 124px;
-  --card-caption-height: 57px;
+  --columns: 2;
+  --gap: 14px;
+  --caption: 72px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  max-height: none;
+  min-height: 108px;
+  padding: 12px 6px 16px;
+  background: radial-gradient(ellipse closest-side, #d9c38c41, transparent);
+  scrollbar-width: thin;
   overscroll-behavior-y: contain;
 }
 
 #result-content .result-card {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+  max-width: clamp(146px, 27dvh, 218px);
   min-width: 0;
-  min-height: calc(var(--card-portrait-height) + var(--card-caption-height) + 2px);
   padding: 0;
+  border: 2px solid var(--rarity-color, #476653);
+  border-radius: 11px;
+  color: #213a2e;
+  background: #fffcf5;
+  box-shadow: 0 3px 7px #1c3a2b17;
+}
+
+#result-content .result-card:only-child {
+  --caption: 68px;
+  width: clamp(156px, 30dvh, 234px);
+  max-width: 100%;
+  border-radius: 15px;
+  box-shadow: 0 0 0 2px #fbf4e3, 0 0 0 3px #ccb685, 0 7px 14px #27433326;
+}
+
+#result-content .result-card:focus-visible {
+  outline-color: #438763;
 }
 
 #result-content .result-card .portrait {
-  height: var(--card-portrait-height);
+  position: relative;
+  height: auto;
+  aspect-ratio: 4 / 5;
+}
+
+#result-content .result-card canvas {
+  object-fit: contain;
+}
+
+#result-content .result-card .portrait::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #fceac386;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px #2e39271f;
 }
 
 #result-content .result-card-back,
@@ -40,6 +143,15 @@
   color: var(--foil);
 }
 
+/* Reserve the image and caption space before turning over the card. */
+.result-card-back::after {
+  grid-area: 1 / 1;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  margin-bottom: var(--caption);
+  content: "";
+}
+
 .result-card-back::before {
   position: absolute;
   z-index: -1;
@@ -51,6 +163,7 @@
 }
 
 .card-back-mark {
+  grid-area: 1 / 1;
   position: relative;
   display: grid;
   place-items: center;
@@ -83,27 +196,54 @@
 
 #result-content .result-card-front {
   min-width: 0;
-  background: white;
+  position: relative;
+  background: linear-gradient(#fffcf5 75%, color-mix(in srgb, var(--rarity-color) 9%, #fffcf5));
 }
 
 #result-content .result-card-front strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: grid;
+  place-items: center;
+  min-height: 45px;
+  padding: 6px 6px 2px;
+  font-size: 14px;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
 }
 
 #result-content .result-card-front small {
-  padding-bottom: 4px;
+  padding: 0 4px 9px;
+  color: #536357;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#result-content .result-card-front small > span:first-child {
+  color: color-mix(in srgb, var(--rarity-color) 70%, #171b18) !important;
+  font-weight: 700;
+}
+
+#result-content .result-card:only-child strong {
+  min-height: 38px;
+  font-size: 18px;
+}
+
+#result-content .result-card:only-child small {
+  font-size: 14px;
 }
 
 #result-content .result-card-front .result-origin {
-  padding-bottom: 7px;
+  margin-top: -6px;
 }
 
 #result-content .result-discovery {
-  display: inline-block;
-  margin-inline-start: 3px;
-  color: var(--green-dark);
+  position: absolute;
+  left: 0;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: 0 5px 5px 0;
+  background: #254937;
+  color: #fff4ce;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -121,29 +261,83 @@
   to { opacity: 1; transform: perspective(600px) rotateY(0); }
 }
 
+#result-content .result-footer {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid #e3e5da;
+}
+
+#result-content .result-rewards {
+  color: #506554;
+  font-size: 13px;
+}
+
+#result-content .levelups {
+  margin: 6px 0 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  text-align: center;
+}
+
 .reveal-actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 9px;
 }
 
 .reveal-actions .button {
+  min-height: 44px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
+@media (min-width: 520px) {
+  #result-content .result-grid:has(> :nth-child(3)) {
+    --columns: 3;
+  }
+}
+
+@media (min-width: 685px) {
+  #result-content .result-grid:has(> :nth-child(4)) {
+    --columns: 4;
+  }
+}
+
+@media (min-width: 830px) {
+  #result-content .result-grid:has(> :nth-child(5)) {
+    --columns: 5;
+  }
+}
+
 @media (max-width: 650px) {
-  #result-content .result-grid {
-    --card-portrait-height: 110px;
+  #result-content {
+    padding: 17px 12px 14px;
   }
 
+  #result-content .result-grid {
+    --gap: 10px;
+  }
+
+  #result-content .result-summary {
+    font-size: 12px;
+  }
+}
+
+@container result-panel (max-width: 500px) {
   #result-content .result-footer {
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+  }
+
+  .reveal-actions {
+    width: 100%;
   }
 
   .reveal-actions .button {
-    min-height: 36px;
+    flex: 1;
+    padding-inline: 6px;
   }
 }
 

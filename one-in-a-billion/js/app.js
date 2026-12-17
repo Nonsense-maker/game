@@ -8,6 +8,8 @@ import { getAchievements } from "./achievements.js?v=1.16";
 import { getCollectionSummary, renderCollectionSummary } from "./collection.js?v=1.12";
 import { getAgeVersions, getLifeSlice } from "./life.js";
 import { renderOpeningHistory } from "./opening-history.js?v=1.13";
+import { drawJourneyScene } from "./journey-scene.js?v=1.19";
+import { drawPackArt } from "./pack-art.js?v=1.19";
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
@@ -144,6 +146,9 @@ function bindUI(){
   $("#batch-amount").addEventListener("input", updateBatchSummary);
   $("#batch-form").addEventListener("submit", submitBatch);
   if ($("#quick-open")) {
+    window.matchMedia("(max-width: 730px)").addEventListener("change", () => {
+      drawJourneyScene($("#journey-scene"), PACK_BY_ID.get(quickPackId));
+    });
     $("#quick-open").addEventListener("click", openQuickPack);
     $("#quick-pack-select").addEventListener("change", event => {
       quickPackId = event.target.value;
@@ -226,13 +231,14 @@ function renderHome(){
       ? `<button class="button secondary" data-open-batch type="button" aria-label="批量开启${esc(pack.name)}" ${busy ? "disabled" : ""}>批量</button>`
       : "";
     article.innerHTML=`
-      <div class="pack-top"><span class="pack-icon" aria-hidden="true">${pack.icon}</span><span class="pack-count">库存 ${count}</span></div>
+      <div class="pack-top"><canvas class="pack-icon" aria-hidden="true"></canvas><span class="pack-count">库存 ${count}</span></div>
       <h3>${esc(pack.name)}</h3><p class="pack-desc">${esc(pack.subtitle)}</p>
       <div class="pack-meta"><span>${pack.cards} 张卡</span><span>${pack.xp} XP</span></div>
       <div class="pack-actions">
         <button class="button ${count?"primary":"secondary"}" data-open-pack="${pack.id}" ${count&&!busy?"":"disabled"} type="button">${count?"开启一包":"暂时缺货"}</button>
         ${batchButton}
       </div>`;
+    drawPackArt(article.querySelector(".pack-icon"), pack);
     article.querySelector("[data-open-pack]").addEventListener("click",()=>openPack(pack));
     article.querySelector("[data-open-batch]")?.addEventListener("click",()=>showBatch(pack));
     grid.append(article);
@@ -259,9 +265,12 @@ function renderQuickOpen() {
   chooser.disabled = !pack || busy;
   $("#quick-qty").disabled = !pack || busy;
   const art = $("#quick-pack-art");
-  art.dataset.pack = pack?.id ?? "";
-  art.textContent = pack?.icon ?? "◇";
-  art.style.setProperty("--pack-color", pack?.color ?? "#687970");
+  const artKey = pack?.id ?? "";
+  if (art.dataset.pack !== artKey) {
+    art.dataset.pack = artKey;
+    drawPackArt($("canvas", art), pack);
+    drawJourneyScene($("#journey-scene"), pack);
+  }
   $("#quick-pack-name").textContent = pack?.name ?? "暂无卡包";
   const stock = pack ? state.inventory[pack.id] : 0;
   const quantity = Math.min(stock, quickLimit());

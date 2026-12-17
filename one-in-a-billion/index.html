@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f5f5">
+  <meta name="theme-color" content="#f6f6ef">
   <meta name="description" content="抽取历史名人与虚构普通人，见证每一种人生。">
   <title>One in a Billion · 亿中一人</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/art.css">
+  <link rel="stylesheet" href="css/art.css?v=1.19">
   <link rel="stylesheet" href="css/market.css?v=1.5">
   <link rel="stylesheet" href="css/collection.css?v=1.12">
   <link rel="stylesheet" href="css/life.css">
-  <link rel="stylesheet" href="css/reveal.css?v=1.18">
-  <link rel="stylesheet" href="css/home.css?v=1.11">
+  <link rel="stylesheet" href="css/reveal.css?v=1.19">
+  <link rel="stylesheet" href="css/home.css?v=1.19">
   <link rel="stylesheet" href="css/browse.css">
   <link rel="stylesheet" href="css/opening-history.css?v=1.13">
 </head>
@@ -42,12 +42,13 @@
         </div>
 
         <div class="home-quick">
+          <canvas id="journey-scene" aria-hidden="true"></canvas>
           <div class="home-quick-copy">
             <h1 id="quick-pack-name">卡包</h1>
             <p id="quick-pack-meta" aria-live="polite"></p>
           </div>
           <div class="home-quick-visual" aria-hidden="true">
-            <span class="home-pack-art" id="quick-pack-art">◇</span>
+            <span class="home-pack-art" id="quick-pack-art"><canvas></canvas></span>
           </div>
           <div class="home-quick-actions">
             <button class="button primary" id="quick-open" type="button" disabled>一键开包</button>
@@ -252,9 +253,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.18</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.19</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.18"></script>
+  <script type="module" src="js/app.js?v=1.19"></script>
 </body>
 </html>
