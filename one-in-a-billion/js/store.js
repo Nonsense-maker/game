@@ -1,8 +1,8 @@
-import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js?v=1.13";
-import { recyclableCards, recyclingReward } from "./engine.js?v=1.13";
-import { applyMarketAction, isValidMarketRecord } from "./market.js?v=1.13";
-import { applyAchievementClaim, isValidAchievementRecord } from "./achievements.js?v=1.13";
-import { THEME_PACKS } from "./themes.js?v=1.13";
+import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js?v=1.16";
+import { recyclableCards, recyclingReward } from "./engine.js?v=1.16";
+import { applyMarketAction, isValidMarketRecord } from "./market.js?v=1.16";
+import { applyAchievementClaim, isValidAchievementRecord } from "./achievements.js?v=1.16";
+import { THEME_PACKS } from "./themes.js?v=1.16";
 
 const DB_NAME = "one-in-a-billion-alpha1";
 const DB_VERSION = 1;

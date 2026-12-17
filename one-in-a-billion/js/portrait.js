@@ -14,6 +14,11 @@ const SCENES = {
   "大洋洲": { terrain: "coast", sky: "#88b7b5", horizon: "#ebc99c", far: "#679b9e", near: "#547d7f", floor: "#526d61" },
   "jurassic-coast": { terrain: "coast", sky: "#a3b7bc", horizon: "#d9c3a0", far: "#a29479", near: "#8c715d", floor: "#636155" },
   "central-ranges": { terrain: "ranges", sky: "#8fb1be", horizon: "#ebc183", far: "#aa777c", near: "#ab624a", floor: "#9a7055" },
+  "victoria-river": { terrain: "ranges", sky: "#a5baad", horizon: "#e4be7f", far: "#a37c77", near: "#9a6551", floor: "#89644c" },
+  "optics-room": { terrain: "interior", sky: "#514758", horizon: "#9c8882", far: "#383943", near: "#6d5355", floor: "#4a4148" },
+  "drawing-studio": { terrain: "interior", sky: "#b2bbb3", horizon: "#dce3cd", far: "#778e94", near: "#877d72", floor: "#686e68" },
+  "architecture-studio": { terrain: "interior", sky: "#a7a6aa", horizon: "#dcd8ce", far: "#6c707f", near: "#857380", floor: "#5a5665" },
+  "recording-room": { terrain: "interior", sky: "#a79581", horizon: "#dec29c", far: "#64584f", near: "#8d7264", floor: "#695348" },
 };
 
 const SKIN = [
@@ -28,6 +33,7 @@ const CLOTHES = [
   ["#40374f", "#715b86", "#9a78a4"], ["#3d4c32", "#69724e", "#8e9860"],
   ["#775744", "#c5a785", "#e6d5b3"], ["#5c3b34", "#b65f35", "#ec9955"],
   ["#26413c", "#477663", "#9ab788"], ["#433241", "#9e4665", "#df89a1"],
+  ["#302e37", "#464552", "#686376"],
 ];
 const FRAME = {
   N: ["#3e4846", "#9da89f", "#d9e2d7"],
@@ -142,6 +148,33 @@ const PORTRAIT_DETAILS = {
     hair: "long", careerHair: "braids", garment: 2, careerGarment: 6, skin: 1,
     accessory: "white-collar", symbol: "violin", careerAge: 22,
   },
+  // The optics experiment is documented. The likeness and medieval clothing are interpretive.
+  "real-ibn-al-haytham": {
+    hair: "crop", careerHair: "wrap", headwearColor: "#d9c29c", garment: 0, careerGarment: 3,
+    skin: 1, beard: true, careerScene: "optics-room", symbol: "camera-obscura", careerAge: 45,
+  },
+  "real-maryam-mirzakhani": {
+    hair: "long", careerHair: "side-part", garment: 4, careerGarment: 1, skin: 2,
+    accessory: "work-shirt", careerScene: "drawing-studio", symbol: "geometry-sheets", careerAge: 27,
+  },
+  "real-zaha-hadid": {
+    hair: "bob", garment: 2, careerGarment: 10, skin: 2,
+    accessory: "draped-collar", careerScene: "architecture-studio", symbol: "architectural-model", careerAge: 27,
+  },
+  "real-maria-orosa": {
+    hair: "knot", careerHair: "swept", garment: 8, careerGarment: 6, skin: 1,
+    accessory: "white-collar", symbol: "preserves", careerAge: 29,
+  },
+  // The phonograph recalls the 1899 session preserved by the National Film and Sound Archive.
+  "real-fanny-cochrane-smith": {
+    hair: "swept", garment: 4, careerGarment: 10, skin: 1,
+    accessory: "high-collar", accessoryAge: 22, careerScene: "recording-room", symbol: "phonograph", careerAge: 65,
+  },
+  // The National Archives photograph records Lingiari holding the lease documents at Daguragu.
+  "real-vincent-lingiari": {
+    hair: "short-curls", careerHair: "stockman-hat", garment: 5, careerGarment: 1, skin: 4,
+    accessory: "work-shirt", scene: "victoria-river", symbol: "lease-document", careerAge: 56,
+  },
 };
 
 function hash(value) {
@@ -180,6 +213,22 @@ function pixels(context) {
 function background({ box, shape }, scene, random, period) {
   const { terrain, sky, horizon, far, near, floor } = scene;
   box(sky, 0, 0, WIDTH, HEIGHT);
+  if (terrain === "interior") {
+    const windowX = 9 + random(6);
+    box(far, windowX, 16, 21, 37);
+    box(horizon, windowX + 2, 18, 17, 33);
+    box(near, windowX + 10, 18, 1, 33);
+    box(near, windowX + 2, 32, 17, 2);
+    box(near, windowX - 2, 52, 25, 3);
+    box(far, 72, 48, 20, 3);
+    for (const [x, height] of [[74, 8], [77, 11], [80, 7], [87, 10]]) {
+      box(x % 2 ? far : near, x, 48 - height, 3, height);
+    }
+    box(near, 0, 77, WIDTH, 4);
+    box(floor, 0, 81, WIDTH, 39);
+    for (const y of [88, 101, 114]) box(near, 0, y, WIDTH, 1);
+    return;
+  }
   box(horizon, 0, 30, WIDTH, 25);
   const sunX = 19 + random(48);
   box("#e9d7ad", sunX - 6, 17, 12, 12);
@@ -469,6 +518,14 @@ function drawHair(box, shape, style, hair, shadow, ink, age, headwearColor) {
       box("#b1725b", x, end - 3, 5, 2);
     }
   }
+  if (style === "stockman-hat") {
+    shape(ink, [[-12, -68], [-10, -76], [-4, -77], [4, -75], [10, -76], [13, -68], [19, -70],
+      [18, -65], [12, -62], [-12, -62], [-20, -65], [-20, -68]]);
+    shape("#b39971", [[-11, -67], [-9, -75], [-4, -76], [4, -74], [9, -75], [12, -67],
+      [18, -69], [17, -65], [11, -64], [-13, -64], [-18, -66]]);
+    box("#675247", -12, -69, 24, 2);
+    box("#d0b98c", -9, -74, 3, 4);
+  }
 }
 
 function drawAccessory(box, shape, accessory, trim, ink) {
@@ -538,6 +595,22 @@ function drawAccessory(box, shape, accessory, trim, ink) {
         [11, -16], [0, -13], [-11, -16], [-23, -22]]);
       shape("#a45358", [[-19, -30], [-16, -33], [0, -23], [16, -33], [20, -29], [0, -19]]);
       shape("#d08767", [[-17, -27], [0, -22], [17, -27], [18, -25], [0, -20], [-18, -25]]);
+      break;
+    case "work-shirt":
+      shape(trim, [[-9, -40], [-4, -40], [0, -32], [-6, -35], [-10, -32]]);
+      shape(trim, [[4, -40], [9, -40], [10, -32], [6, -35], [0, -32]]);
+      box(ink, 0, -31, 1, 20);
+      box(trim, 5, -28, 6, 1);
+      break;
+    case "draped-collar":
+      shape("#777181", [[-12, -37], [-8, -41], [-3, -36], [6, -32], [13, -33], [12, -29], [4, -27], [-6, -31]]);
+      shape("#312d38", [[-11, -34], [-8, -35], [1, -30], [12, -28], [10, -23], [1, -25], [-6, -29]]);
+      break;
+    case "high-collar":
+      box("#696375", -6, -43, 12, 4);
+      box("#bcae9d", -5, -42, 10, 1);
+      box("#827689", -1, -37, 2, 22);
+      for (const y of [-36, -31, -26, -21]) box("#cbb790", 0, y, 1, 1);
       break;
   }
 }
@@ -700,6 +773,63 @@ function drawProp(box, shape, symbol) {
       shape("#e6be81", [[17, -18], [22, -22], [28, -29], [23, -22], [18, -17]]);
       box(rim, 18, -20, 3, 1);
       break;
+    case "camera-obscura":
+      box(rim, 12, -29, 21, 16);
+      box("#536071", 13, -28, 19, 14);
+      box("#9aaea9", 21, -27, 1, 5);
+      box("#9aaea9", 21, -21, 1, 6);
+      box("#d5cab3", 30, -27, 1, 12);
+      shape("#f3c478", [[14, -27], [21, -22], [30, -17], [30, -16], [21, -21], [14, -26]]);
+      shape("#f3c478", [[14, -17], [21, -22], [30, -26], [30, -25], [21, -21], [14, -16]]);
+      box("#f3c478", 20, -22, 2, 1);
+      break;
+    case "geometry-sheets":
+      box(rim, 13, -24, 17, 11);
+      box("#cfc0a5", 14, -23, 15, 9);
+      box(rim, 16, -27, 16, 11);
+      box("#ede6ce", 17, -26, 14, 9);
+      shape("#4d897e", [[18, -22], [21, -25], [27, -25], [30, -22], [28, -19], [26, -18], [21, -18], [18, -20]]);
+      box("#ede6ce", 22, -23, 5, 2);
+      box("#a4c1ac", 20, -21, 8, 1);
+      box("#4d897e", 24, -19, 2, 1);
+      break;
+    case "architectural-model":
+      box(rim, 12, -17, 22, 4);
+      box("#87949a", 13, -17, 20, 2);
+      shape(rim, [[13, -17], [18, -23], [23, -29], [28, -28], [30, -23], [34, -21], [34, -17]]);
+      shape("#c8d4ce", [[14, -18], [19, -23], [23, -28], [27, -27], [29, -23], [33, -20], [33, -18]]);
+      shape("#738c91", [[14, -18], [21, -21], [27, -21], [33, -18], [33, -17], [15, -17]]);
+      box("#dce6da", 22, -25, 5, 2);
+      box("#465b67", 20, -19, 4, 1);
+      box("#465b67", 26, -19, 4, 1);
+      break;
+    case "preserves":
+      box(rim, 16, -30, 11, 4);
+      box(gilt, 17, -29, 9, 2);
+      shape(rim, [[17, -26], [26, -26], [29, -23], [29, -14], [26, -12], [17, -12], [14, -14], [14, -23]]);
+      box("#b9734f", 15, -23, 13, 8);
+      box("#e7a36c", 16, -23, 2, 6);
+      box(paper, 18, -21, 9, 5);
+      box("#a85d3d", 21, -20, 3, 3);
+      box("#879a60", 23, -21, 2, 1);
+      box("#d3a272", 17, -15, 9, 2);
+      break;
+    case "phonograph":
+      box(rim, 14, -18, 17, 5);
+      box("#99674d", 15, -17, 15, 3);
+      box("#d4b479", 18, -20, 8, 2);
+      box(rim, 26, -25, 3, 7);
+      shape(rim, [[13, -33], [17, -34], [21, -29], [28, -26], [28, -23], [21, -24], [16, -23], [12, -25]]);
+      shape("#c38b59", [[14, -32], [17, -33], [20, -29], [27, -26], [27, -24], [20, -25], [16, -24], [13, -26]]);
+      box("#e7ba76", 14, -31, 2, 5);
+      break;
+    case "lease-document":
+      box(rim, 14, -27, 15, 15);
+      box("#f1e1b9", 15, -26, 12, 13);
+      box("#c4aa83", 27, -25, 1, 11);
+      for (const y of [-24, -22, -20]) box("#87735d", 17, y, 8, 1);
+      box("#ad604d", 21, -18, 4, 3);
+      break;
     case "coin":
     case "compass":
     case "sun":
@@ -760,7 +890,8 @@ export function drawPortrait(canvas, person, artSeed = 0, ageYears = 0) {
   const age = Math.max(0, Number(ageYears) || 0);
   const details = PORTRAIT_DETAILS[person.personId] || {};
   const appearance = randomFrom(hash(person.personId || person.name));
-  const scene = SCENES[details.scene || person.region] || SCENES["东亚"];
+  const careerScene = age >= (details.careerAge ?? 13) ? details.careerScene : null;
+  const scene = SCENES[careerScene || details.scene || person.region] || SCENES["东亚"];
   const sprite = pixels(context);
   background(sprite, scene, randomFrom(hash(`${person.personId}:${artSeed}`)), person.period || "");
   figure(context, person, details, appearance, age);

@@ -1,10 +1,10 @@
-import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js?v=1.13";
-import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.13";
-import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.13";
-import { drawPortrait } from "./portrait.js?v=1.12";
-import { getMarket } from "./market.js?v=1.13";
-import { ALL_PACKS } from "./themes.js?v=1.13";
-import { getAchievements } from "./achievements.js?v=1.13";
+import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js?v=1.16";
+import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.16";
+import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.16";
+import { drawPortrait } from "./portrait.js?v=1.16";
+import { getMarket } from "./market.js?v=1.16";
+import { ALL_PACKS } from "./themes.js?v=1.16";
+import { getAchievements } from "./achievements.js?v=1.16";
 import { getCollectionSummary, renderCollectionSummary } from "./collection.js?v=1.12";
 import { getAgeVersions, getLifeSlice } from "./life.js";
 import { renderOpeningHistory } from "./opening-history.js?v=1.13";
