@@ -1,5 +1,5 @@
 import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js?v=1.16";
-import { recyclableCards, recyclingReward } from "./engine.js?v=1.16";
+import { recyclableCards, recyclingReward } from "./engine.js?v=1.17";
 import { applyMarketAction, isValidMarketRecord } from "./market.js?v=1.16";
 import { applyAchievementClaim, isValidAchievementRecord } from "./achievements.js?v=1.16";
 import { THEME_PACKS } from "./themes.js?v=1.16";

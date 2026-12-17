@@ -1,6 +1,18 @@
 import { HISTORICAL_PEOPLE, PACKS, RARITIES, RARITY_META, TALENT_BANK, hashString, rarityForImpact } from "./data.js?v=1.16";
 import { getThemeCandidates } from "./themes.js?v=1.16";
 
+const CENTRAL_ASIAN_NAMES = {
+  "费尔干纳谷地": ["Amina", "Hasan", "Maryam", "Sabir", "Yusuf", "Zaynab"],
+  "塔拉斯河谷": ["Aibek", "Aigul", "Altynai", "Asan", "Ermek", "Tilek"],
+  "帕米尔山麓": ["Dilshod", "Farida", "Karim", "Murad", "Nargis", "Rahim"],
+};
+
+const SOUTHEAST_ASIAN_NAMES = {
+  "红河三角洲": () => `${pick(["Đỗ", "Lê", "Phạm", "Trần", "Vũ"])} ${pick(["An", "Hòa", "Lan", "Mai", "Nghĩa", "Tâm"])}`,
+  "湄南河平原": () => pick(["Bua", "Daeng", "Kaeo", "Noi", "Sai", "Thong"]),
+  "苏门答腊西岸": () => pick(["Aminah", "Hawa", "Jamilah", "Rahma", "Salim", "Zainal"]),
+};
+
 const REGIONS = [
   {name:"东亚", places:["江南水乡","关中平原","京都城下","朝鲜半岛南部"], eras:[[-700,-200,"先秦"],[200,900,"古代王朝"],[960,1640,"宋元明时期"],[1650,1910,"近代王朝"],[1911,2000,"近现代"]], jobs:["农人","织工","木匠","药师","抄书人","船工","陶匠","村塾先生","商贩"]},
   {name:"南亚", places:["恒河平原","德干高原","印度洋港口"], eras:[[-500,300,"古代王朝"],[300,1200,"中世纪诸国"],[1200,1800,"近代王朝"],[1800,2000,"近现代"]], jobs:["织工","农人","商旅","医者","乐师","石匠","书记员"]},
@@ -10,6 +22,18 @@ const REGIONS = [
   {name:"北美洲", places:["五大湖沿岸","阿巴拉契亚山麓","墨西哥高原","加勒比海岛屿"], eras:[[900,1500,"前哥伦布时期"],[1500,1800,"殖民时期"],[1800,2000,"近现代"]], jobs:["农人","渔民","木匠","教师","陶匠","商贩","护理者"]},
   {name:"南美洲", places:["安第斯山麓","亚马孙河支流","太平洋海岸"], eras:[[900,1500,"前哥伦布时期"],[1500,1800,"殖民时期"],[1800,2000,"近现代"]], jobs:["织工","农人","陶匠","渔民","矿工","药师","乐师"]},
   {name:"大洋洲", places:["南太平洋岛屿","澳大利亚东岸","珊瑚海沿岸"], eras:[[1200,1700,"古代社群"],[1700,1900,"近代"],[1900,2000,"现代"]], jobs:["渔民","织者","航海者","木匠","农人","故事讲述者"]},
+  {
+    name: "中亚",
+    places: Object.keys(CENTRAL_ASIAN_NAMES),
+    eras: [[1450, 1599, "15 至 16 世纪"], [1600, 1799, "近代早期"], [1800, 1930, "近代"]],
+    jobs: ["牧人", "农人", "织工", "陶匠", "商贩", "木匠", "草药师", "抄书人"],
+  },
+  {
+    name: "东南亚",
+    places: Object.keys(SOUTHEAST_ASIAN_NAMES),
+    eras: [[1450, 1599, "15 至 16 世纪"], [1600, 1799, "近代早期"], [1800, 1930, "近代"]],
+    jobs: ["农人", "渔民", "织工", "陶匠", "船工", "木匠", "商贩", "草药师"],
+  },
 ];
 const EAST_FAMILY = ["林","沈","顾","陆","陈","柳","周","苏","许","叶","杜","秦","宋","白","韩","江"];
 const EAST_GIVEN = ["阿莲","明远","小满","知夏","秋禾","安生","云舒","青禾","月宁","文秀","守义","玉成","兰生","春桃","景行","阿遥"];
@@ -24,6 +48,8 @@ const REGION_NAMES = {
   "北美洲":()=>`${pick(["Elena","James","Rosa","Noah","Maya","Samuel","Iris","Luis"])} ${pick(["Rivera","Brooks","Walker","Santiago","Miller","Reed"])}`,
   "南美洲":()=>`${pick(["Lucía","Mateo","Inés","Rafael","Camila","Tomás","Ana","Diego"])} ${pick(["Silva","Costa","Paredes","Gomes","Rojas","Almeida"])}`,
   "大洋洲":()=>`${pick(["Mara","Tane","Aroha","Noa","Kiri","Matiu","Lani","Talia"])} ${pick(["Te Rangi","Moana","Rere","Vai","Afa","Kealoha"])}`,
+  "中亚": place => pick(CENTRAL_ASIAN_NAMES[place]),
+  "东南亚": place => SOUTHEAST_ASIAN_NAMES[place](),
 };
 
 function pick(items) { return items[Math.floor(Math.random() * items.length)]; }
@@ -56,6 +82,7 @@ export function rollRarity(pack, level) {
 
 export function createRandomPerson(rarity = "N") {
   const region = pick(REGIONS);
+  const place = pick(region.places);
   const era = pick(region.eras);
   const birthYear = int(era[0], era[1]);
   const lifespanYears = int(47, 93);
@@ -76,15 +103,15 @@ export function createRandomPerson(rarity = "N") {
   const talents = chosen.map(t => ({...t,grade:weightedPick(RARITIES,gradeWeights)}));
   const moment1 = int(Math.max(4,Math.floor(lifespanYears*.18)),Math.max(5,Math.floor(lifespanYears*.5)));
   const moment2 = int(Math.max(moment1+4,Math.floor(lifespanYears*.56)),Math.max(moment1+5,lifespanYears-3));
-  const name = REGION_NAMES[region.name]();
+  const name = REGION_NAMES[region.name](place);
   return {
     personId,source:"generated",name,birthYear,deathYear:birthYear+lifespanYears,lifespanYears,
-    region:region.name,location:`${era[2]} · ${pick(region.places)}`,period:era[2],occupation,
+    region:region.name,location:`${era[2]} · ${place}`,period:era[2],occupation,
     domains:[family,"生活"],impact,rarity:rarityForImpact(impact),stats,talents,
     events:[[birthYear,`出生于${region.name}`],[birthYear+moment1,`开始以${occupation}谋生，也逐渐承担起家庭与社区责任`],[birthYear+moment2,`将多年经验传给后辈，留下属于自己的生活印记`],[birthYear+lifespanYears,`人生止于${birthYear+lifespanYears}年`]],
-    bio:`${name}，${era[2]}生活在${region.name}的${pick(region.places)}，以${occupation}为生。人生经历、愿望与能力均由生成器创作；其稀有度来自游戏内的历史影响力评分。`,
+    bio:`${name}，${era[2]}生活在${region.name}的${place}，以${occupation}为生。人生经历、愿望与能力均由生成器创作；其稀有度来自游戏内的历史影响力评分。`,
     wish:pick(["让家人过上安稳的日子","把一门手艺传给下一代","去更远的地方看看","留下值得记住的作品","在风雨中照料好邻里"]),
-    seed:hashString(personId),generatorVersion:1,
+    seed:hashString(personId),generatorVersion:2,
   };
 }
 
