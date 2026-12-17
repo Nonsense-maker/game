@@ -140,7 +140,11 @@ function bindUI(){
       quickPackId = event.target.value;
       renderQuickOpen();
     });
-    $("#quick-qty").addEventListener("change", renderQuickOpen);
+    const quantity = $("#quick-qty");
+    for (let count = 2; count <= MAX_OPEN_PACKS; count++) {
+      quantity.add(new Option(`最多开 ${count} 包`, String(count)));
+    }
+    quantity.addEventListener("change", renderQuickOpen);
   }
   $("#home-recent")?.addEventListener("toggle", renderRecent);
   $$('[data-close-dialog]').forEach(button=>button.addEventListener("click",()=>button.closest("dialog").close()));
@@ -229,7 +233,8 @@ function renderHome(){
 }
 
 function quickLimit() {
-  return $("#quick-qty").value === "10" ? MAX_OPEN_PACKS : 1;
+  const quantity = Number($("#quick-qty").value);
+  return Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_OPEN_PACKS ? quantity : 1;
 }
 
 function renderQuickOpen() {
