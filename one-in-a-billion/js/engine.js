@@ -188,9 +188,12 @@ export function processPackOpening(currentState, knownPeople, pack) {
     const wasKnown=map.has(person.personId);person={...person};delete person.reused;
     if(!wasKnown){map.set(person.personId,person);newPeople.push(person);}
     const card=drawCard(person,pack.id);card.rarity=person.rarity;
-    newCards.push(card);encounters.push({card,person});gainedCoins+=openingReward(person.rarity);
-    const record=next.discovered[person.personId]||{firstSeen:Date.now(),source:person.source,rarity:person.rarity,ageVersions:[]};
-    record.ageVersions=[...new Set([...(record.ageVersions||[]),card.ageYears])].sort((a,b)=>a-b);
+    const previousRecord = next.discovered[person.personId];
+    const previousAges = previousRecord?.ageVersions ?? [];
+    const discovery = !previousRecord ? "person" : previousAges.includes(card.ageYears) ? null : "age";
+    newCards.push(card);encounters.push({card,person,discovery});gainedCoins+=openingReward(person.rarity);
+    const record=previousRecord||{firstSeen:Date.now(),source:person.source,rarity:person.rarity};
+    record.ageVersions=[...new Set([...previousAges,card.ageYears])].sort((a,b)=>a-b);
     record.lastAgeYears=card.ageYears;record.lastSeen=Date.now();next.discovered[person.personId]=record;
   }
   next.coins=(next.coins||0)+gainedCoins;next.openedPacks=(next.openedPacks||0)+1;

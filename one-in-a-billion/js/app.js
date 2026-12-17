@@ -1,6 +1,6 @@
 import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js?v=1.16";
-import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.17";
-import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.17";
+import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.18";
+import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.18";
 import { drawPortrait } from "./portrait.js?v=1.16";
 import { getMarket } from "./market.js?v=1.16";
 import { ALL_PACKS } from "./themes.js?v=1.16";
@@ -17,6 +17,7 @@ const STATS=[ ["physical","体魄"],["intelligence","智识"],["happiness","心�
 const RANK={N:0,R:1,SR:2,SSR:3,UR:4};
 const ATLAS_PAGE_SIZE = 24;
 const PACK_BY_ID = new Map(ALL_PACKS.map(pack => [pack.id, pack]));
+const DISCOVERY_LABEL = { person: "首次遇见", age: "新年龄" };
 
 let state,people=[],cards=[],activeView="home",atlasMode="people",selectedRecycle=new Set(),duplicateFilter=false;
 let activeDetail={personId:null,cardId:null,ageYears:null};
@@ -620,14 +621,16 @@ function showResults(pack, {encounters,levelUps,gainedCoins,gainedXP,packCount},
     ? `<div class="levelups" data-reveal-complete hidden>✧ 升级至 ${state.level} 级${levelUps.map(gift => `<br>等级奖励：随机获得「${esc(gift.name)}」× 1`).join("")}</div>`
     : "";
   const title = packCount === 1 ? `${pack.name}已开启` : `已开启 ${packCount} 包${pack.name}`;
-  const resultCards = encounters.map(({person,card}, index) => `
+  const resultCards = encounters.map(({person,card,discovery}, index) => `
     <button class="result-card" data-card-id="${esc(card.cardId)}" data-reveal-index="${index}"
       data-reveal-state="hidden" aria-label="翻开第 ${index + 1} 张卡" type="button">
       <div class="result-card-back" aria-hidden="true"><span class="card-back-mark">亿</span></div>
       <div class="result-card-front" hidden>
         <div class="portrait"><canvas></canvas></div>
         <strong>${esc(person.name)}</strong>
-        <small><span style="color:${RARITY_META[person.rarity].color}">${person.rarity} · ${esc(RARITY_META[person.rarity].label)}</span> · ${card.ageYears}岁</small>
+        <small><span style="color:${RARITY_META[person.rarity].color}">${person.rarity} · ${esc(RARITY_META[person.rarity].label)}</span> · ${card.ageYears}岁
+          ${discovery ? `<span class="result-discovery">${DISCOVERY_LABEL[discovery]}</span>` : ""}
+        </small>
         ${pack.themeRegion ? `<small class="result-origin">历史人物 · ${esc(person.region)}</small>` : ""}
       </div>
     </button>`).join("");
@@ -708,11 +711,12 @@ function revealAllResultCards(content) {
 }
 
 function revealResultCard(button) {
-  const {person, card} = currentReveal.encounters[Number(button.dataset.revealIndex)];
+  const {person, card, discovery} = currentReveal.encounters[Number(button.dataset.revealIndex)];
   drawPortrait($("canvas", button), person, card.artSeed, card.ageYears);
   button.dataset.revealState = "shown";
   button.style.setProperty("--rarity-color", RARITY_META[person.rarity].color);
-  button.setAttribute("aria-label", `查看${person.name} ${card.ageYears} 岁详情`);
+  const discoveryLabel = discovery ? `，${DISCOVERY_LABEL[discovery]}` : "";
+  button.setAttribute("aria-label", `查看${person.name} ${card.ageYears} 岁详情${discoveryLabel}`);
   $(".result-card-back", button).hidden = true;
   $(".result-card-front", button).hidden = false;
   currentReveal.revealed++;
