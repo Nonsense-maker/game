@@ -2,6 +2,9 @@ const WIDTH = 96;
 const HEIGHT = 120;
 
 const SCENES = {
+  "han-library": { terrain: "interior", sky: "#aa7961", horizon: "#f3dca8", far: "#825342", near: "#633937", floor: "#4b3234" },
+  "telegraph-room": { terrain: "interior", sky: "#90a1a2", horizon: "#f3cd93", far: "#705348", near: "#493536", floor: "#3e3d46" },
+  "high-himalayas": { terrain: "glacier", sky: "#759fbe", horizon: "#d7e6e0", far: "#7898b0", near: "#587b9b", floor: "#bccfdb" },
   "东亚": { terrain: "mountains", sky: "#9fb9ab", horizon: "#e9cd92", far: "#6f9691", near: "#507c72", floor: "#435d4a" },
   "南亚": { terrain: "river", sky: "#d8a478", horizon: "#f3ce84", far: "#a76e70", near: "#725d77", floor: "#765344" },
   "东南亚": { terrain: "river", sky: "#9fba9c", horizon: "#f2d29b", far: "#619982", near: "#417b6d", floor: "#436855" },
@@ -175,6 +178,41 @@ const PORTRAIT_DETAILS = {
     hair: "short-curls", careerHair: "stockman-hat", garment: 5, careerGarment: 1, skin: 4,
     accessory: "work-shirt", scene: "victoria-river", symbol: "lease-document", careerAge: 56,
   },
+  // Ban Zhao's slips and Shen Kuo's suspended needle are period-inspired illustrations.
+  "real-ban-zhao": {
+    hair: "long", careerHair: "pinned-knot", garment: 2, careerGarment: 0, skin: 2,
+    accessory: "court-layers", accessoryAge: 18, careerScene: "han-library", symbol: "bound-slips", careerAge: 47,
+  },
+  "real-shen-kuo": {
+    hair: "knot", careerHair: "scholar-cap", garment: 0, careerGarment: 1, skin: 2, beard: true,
+    accessory: "scholar-robe", accessoryAge: 20, symbol: "suspended-needle", careerAge: 57,
+  },
+  // Zheng Xie's 1742 Orchids and Bamboo provides the date for the ink painting.
+  "real-zheng-banqiao": {
+    hair: "crop", careerHair: "cap", garment: 8, careerGarment: 5, skin: 2, beard: true,
+    accessory: "scholar-robe", accessoryAge: 20, symbol: "bamboo-painting", careerAge: 49,
+  },
+  "real-bashō": {
+    hair: "crop", careerHair: "traveller-hat", garment: 3, careerGarment: 10, skin: 2,
+    accessory: "traveller-strap", symbol: "walking-staff", careerAge: 45,
+  },
+  "real-maria-sibylla-merian": {
+    hair: "curls", garment: 4, careerGarment: 2, skin: 3,
+    accessory: "white-collar", accessoryAge: 18, careerScene: "drawing-studio", symbol: "butterfly-study", careerAge: 52,
+  },
+  "real-janaki-ammal": {
+    hair: "knot", careerHair: "swept", garment: 1, careerGarment: 8, skin: 1,
+    accessory: "shawl", accessoryAge: 20, symbol: "sugarcane", careerAge: 37,
+  },
+  // The brass key references the Smithsonian's 1844 Morse–Vail telegraph transmitter.
+  "real-morse": {
+    hair: "side-part", careerHair: "swept", garment: 1, careerGarment: 10, skin: 3, beard: true,
+    accessory: "white-collar", accessoryAge: 20, careerScene: "telegraph-room", symbol: "telegraph-key", careerAge: 53,
+  },
+  "real-edmund-hillary": {
+    hair: "crop", careerHair: "climbing-hood", garment: 1, careerGarment: 7, skin: 3,
+    accessory: "climbing-rope", careerScene: "high-himalayas", symbol: "ice-axe", careerAge: 34,
+  },
 };
 
 function hash(value) {
@@ -242,7 +280,15 @@ function background({ box, shape }, scene, random, period) {
   shape(far, [[0, 48], [13, 40], [23, 44], [38, 33], [55, 48], [71, 37], [89, 40], [96, 36], [96, 88], [0, 88]]);
   shape(near, [[0, 58], [11, 50], [25, 54], [35, 48], [48, 59], [66, 49], [79, 53], [91, 46], [96, 51], [96, 96], [0, 96]]);
   box(floor, 0, 79, WIDTH, 41);
-  if (terrain === "coast" || terrain === "river") {
+  if (terrain === "glacier") {
+    for (const [x, y] of [[15, 33], [73, 24], [92, 41]]) {
+      shape(near, [[x - 24, 69], [x, y], [x + 25, 69]]);
+      shape("#f0f1e8", [[x - 19, 62], [x, y], [x + 12, y + 21], [x + 1, y + 13],
+        [x - 3, y + 22], [x - 9, y + 19]]);
+    }
+    shape(floor, [[0, 55], [31, 79], [66, 72], [96, 54], [96, 83], [0, 83]]);
+    shape("#e7e9e5", [[0, 63], [31, 83], [70, 78], [96, 67], [96, 79], [29, 91], [0, 82]]);
+  } else if (terrain === "coast" || terrain === "river") {
     box("#688f91", 0, 63, WIDTH, 16);
     shape("#91b0a4", [[0, 64], [96, 64], [96, 69], [63, 68], [44, 71], [19, 70], [0, 74]]);
     shape(floor, [[0, 94], [17, 81], [28, 80], [52, 74], [74, 78], [96, 75], [96, 100], [0, 100]]);
@@ -526,6 +572,40 @@ function drawHair(box, shape, style, hair, shadow, ink, age, headwearColor) {
     box("#675247", -12, -69, 24, 2);
     box("#d0b98c", -9, -74, 3, 4);
   }
+  if (style === "pinned-knot") {
+    box(ink, -7, -77, 12, 9);
+    box(hair, -5, -79, 8, 10);
+    box("#ce9a50", -12, -73, 23, 2);
+    box("#7ebfa7", -13, -74, 4, 4);
+    box("#c8504d", 9, -74, 3, 3);
+    box("#f3cb81", 11, -71, 1, 5);
+  }
+  if (style === "scholar-cap") {
+    box("#222635", -10, -76, 20, 11);
+    box("#3d4152", -8, -75, 13, 6);
+    box("#222635", -22, -67, 44, 3);
+    box("#485269", -13, -66, 26, 2);
+    box("#c1935d", -2, -67, 4, 3);
+  }
+  if (style === "traveller-hat") {
+    shape(ink, [[-23, -62], [0, -78], [23, -62], [21, -60], [-21, -60]]);
+    shape("#b58753", [[-20, -63], [0, -76], [20, -63]]);
+    shape("#dcb980", [[-19, -63], [0, -76], [-6, -63]]);
+    box("#f0cf91", -21, -63, 42, 2);
+    box("#8d6943", -15, -67, 30, 1);
+  }
+  if (style === "climbing-hood") {
+    shape(ink, [[-19, -41], [-17, -66], [-11, -75], [10, -75], [17, -66],
+      [19, -41], [10, -40], [11, -62], [-11, -62], [-10, -40]]);
+    shape("#ad4d34", [[-18, -42], [-16, -65], [-10, -74], [9, -74], [16, -65],
+      [18, -42], [11, -42], [12, -64], [-12, -64], [-11, -42]]);
+    box(ink, -15, -68, 30, 4);
+    for (const x of [-10, 1]) {
+      box("#e6daca", x, -70, 9, 7);
+      box("#203f52", x + 1, -69, 7, 5);
+      box("#65b2c0", x + 2, -69, 3, 2);
+    }
+  }
 }
 
 function drawAccessory(box, shape, accessory, trim, ink) {
@@ -611,6 +691,19 @@ function drawAccessory(box, shape, accessory, trim, ink) {
       box("#bcae9d", -5, -42, 10, 1);
       box("#827689", -1, -37, 2, 22);
       for (const y of [-36, -31, -26, -21]) box("#cbb790", 0, y, 1, 1);
+      break;
+    case "traveller-strap":
+      shape("#a07f64", [[-15, -38], [-11, -39], [12, -12], [9, -10]]);
+      box("#534039", -15, -21, 14, 9);
+      box("#9d755a", -14, -20, 12, 4);
+      box("#e3c082", -9, -18, 2, 3);
+      break;
+    case "climbing-rope":
+      for (const x of [-13, -10, -7]) {
+        shape("#f3cb85", [[x, -38], [x + 1, -39], [x + 6, -27], [x + 5, -20],
+          [x, -15], [x - 2, -16], [x + 3, -21], [x + 4, -27]]);
+      }
+      box(ink, 1, -33, 1, 23);
       break;
   }
 }
@@ -829,6 +922,86 @@ function drawProp(box, shape, symbol) {
       box("#c4aa83", 27, -25, 1, 11);
       for (const y of [-24, -22, -20]) box("#87735d", 17, y, 8, 1);
       box("#ad604d", 21, -18, 4, 3);
+      break;
+    case "bound-slips":
+      box(rim, 11, -29, 19, 17);
+      for (let x = 12; x < 29; x += 3) {
+        box(gilt, x, -28, 2, 15);
+        box(paper, x, -27, 1, 13);
+        box("#795337", x, -23, 1, 3);
+      }
+      for (const y of [-26, -17]) box("#995643", 11, y, 19, 1);
+      break;
+    case "suspended-needle":
+      box(rim, 11, -15, 20, 4);
+      box(gilt, 12, -14, 18, 2);
+      box(rim, 12, -33, 3, 19);
+      box(rim, 12, -33, 15, 3);
+      box(gilt, 13, -32, 13, 1);
+      box(paper, 22, -30, 1, 8);
+      shape(rim, [[15, -18], [21, -23], [31, -25], [24, -20]]);
+      shape("#e4e2cd", [[16, -19], [22, -22], [30, -24], [23, -21]]);
+      break;
+    case "bamboo-painting":
+      box(rim, 13, -34, 17, 24);
+      box(paper, 14, -33, 15, 22);
+      for (const y of [-35, -11]) box("#7d5136", 11, y, 21, 2);
+      shape(rim, [[16, -12], [20, -24], [25, -32], [21, -23], [18, -12]]);
+      shape("#445f4c", [[20, -23], [16, -25], [15, -29], [19, -26]]);
+      shape("#445f4c", [[19, -20], [24, -23], [27, -22]]);
+      shape(rim, [[22, -26], [27, -30], [26, -27]]);
+      box("#ad4f42", 24, -16, 3, 3);
+      break;
+    case "walking-staff":
+      box(rim, 20, -45, 3, 48);
+      box("#b38557", 21, -44, 1, 46);
+      box("#64432d", 19, -46, 5, 5);
+      box(gilt, 20, -40, 3, 2);
+      box("#bf8a60", 19, -16, 4, 5);
+      break;
+    case "butterfly-study":
+      box(rim, 11, -32, 20, 22);
+      box(paper, 12, -31, 18, 20);
+      for (const side of [-1, 1]) {
+        const x = side < 0 ? 14 : 22;
+        box("#493b4a", x, -27, 6, 6);
+        box("#de8952", x + 1, -26, 4, 4);
+        box("#617092", x + 1, -21, 4, 4);
+        box("#d9b172", x + 2, -20, 2, 2);
+        box(rim, 20 + side * 2, -28, 2, 2);
+      }
+      box(rim, 20, -26, 2, 9);
+      box("#658652", 17, -15, 8, 2);
+      break;
+    case "sugarcane":
+      for (const x of [16, 21, 26]) {
+        box("#344934", x, -34, 4, 25);
+        box("#a6ac53", x + 1, -33, 2, 23);
+        for (const y of [-30, -24, -18, -12]) box("#e0d98b", x, y, 4, 1);
+        shape("#477644", [[x + 2, -33], [x - 3, -39], [x - 6, -39], [x - 1, -37]]);
+        shape("#879940", [[x + 2, -33], [x + 3, -39], [x + 7, -42], [x + 4, -37]]);
+      }
+      box("#bc7e49", 15, -17, 16, 2);
+      break;
+    case "telegraph-key":
+      box(rim, 10, -16, 23, 6);
+      box("#a16b4e", 11, -15, 21, 4);
+      for (const x of [13, 18, 28]) {
+        box(rim, x, -22, 3, 6);
+        box(gilt, x + 1, -21, 1, 5);
+      }
+      shape(gilt, [[12, -20], [30, -25], [30, -22], [12, -18]]);
+      box(rim, 26, -27, 6, 4);
+      box("#957559", 27, -27, 4, 1);
+      break;
+    case "ice-axe":
+      box(rim, 20, -38, 4, 37);
+      box("#be8151", 21, -36, 2, 32);
+      shape(rim, [[13, -41], [17, -41], [22, -39], [29, -38], [34, -32],
+        [27, -35], [21, -35], [13, -37]]);
+      shape("#d1dadd", [[14, -40], [21, -38], [29, -37], [32, -34],
+        [27, -36], [21, -36], [14, -38]]);
+      box("#926642", 19, -16, 6, 5);
       break;
     case "coin":
     case "compass":

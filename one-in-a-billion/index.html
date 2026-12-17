@@ -8,12 +8,12 @@
   <title>One in a Billion · 亿中一人</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/art.css?v=1.19">
-  <link rel="stylesheet" href="css/market.css?v=1.5">
+  <link rel="stylesheet" href="css/market.css?v=1.20">
   <link rel="stylesheet" href="css/collection.css?v=1.12">
   <link rel="stylesheet" href="css/life.css">
   <link rel="stylesheet" href="css/reveal.css?v=1.19">
   <link rel="stylesheet" href="css/home.css?v=1.19">
-  <link rel="stylesheet" href="css/browse.css">
+  <link rel="stylesheet" href="css/browse.css?v=1.20">
   <link rel="stylesheet" href="css/opening-history.css?v=1.13">
 </head>
 <body>
@@ -222,6 +222,20 @@
     <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
     <div id="odds-content"></div>
   </dialog>
+  <dialog id="theme-roster-dialog" class="modal roster-modal" aria-labelledby="theme-roster-title">
+    <div class="roster-header">
+      <div class="compact-header">
+        <h2 id="theme-roster-title">可遇人物</h2>
+        <button class="compact-close" type="button" data-close-dialog aria-label="关闭">×</button>
+      </div>
+      <div class="roster-tools">
+        <span id="theme-roster-level"></span>
+        <label><input type="checkbox" id="theme-roster-missing"> 只看未遇见</label>
+      </div>
+    </div>
+    <ol id="theme-roster-list"></ol>
+    <p id="theme-roster-complete" hidden>这包里的每一位，你都遇见过了。</p>
+  </dialog>
   <dialog id="opening-history-dialog" class="modal opening-history-modal" aria-labelledby="opening-history-title">
     <div class="opening-history-header">
       <h2 id="opening-history-title">开包记录</h2>
@@ -253,9 +267,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.19</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.20</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.19"></script>
+  <script type="module" src="js/app.js?v=1.20"></script>
 </body>
 </html>

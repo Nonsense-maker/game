@@ -1,4 +1,4 @@
-import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js?v=1.16";
+import { HISTORICAL_PEOPLE, PACKS, RARITIES } from "./data.js?v=1.20";
 
 const regions = [
   ["east-asia", "东亚", "#667e75"],

@@ -1,10 +1,10 @@
-import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js?v=1.16";
-import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.18";
-import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.18";
-import { drawPortrait } from "./portrait.js?v=1.16";
-import { getMarket } from "./market.js?v=1.16";
-import { ALL_PACKS } from "./themes.js?v=1.16";
-import { getAchievements } from "./achievements.js?v=1.16";
+import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js?v=1.20";
+import { effectiveOdds, experienceNeeded, getThemeRoster, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.20";
+import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.20";
+import { drawPortrait } from "./portrait.js?v=1.20";
+import { getMarket } from "./market.js?v=1.20";
+import { ALL_PACKS } from "./themes.js?v=1.20";
+import { getAchievements } from "./achievements.js?v=1.20";
 import { getCollectionSummary, renderCollectionSummary } from "./collection.js?v=1.12";
 import { getAgeVersions, getLifeSlice } from "./life.js";
 import { renderOpeningHistory } from "./opening-history.js?v=1.13";
@@ -78,6 +78,7 @@ function bindUI(){
     showView(control.dataset.view);
   }));
   $("#market-free").addEventListener("click", () => exchangeMarketPack("free", PACKS[0].id));
+  $("#theme-roster-missing").addEventListener("change", filterThemeRoster);
   $("#view-market").addEventListener("click", event => {
     const button = event.target.closest("[data-buy-pack]");
     if (button) exchangeMarketPack("buy", button.dataset.buyPack);
@@ -162,9 +163,9 @@ function bindUI(){
   }
   $("#home-recent")?.addEventListener("toggle", renderRecent);
   $$('[data-close-dialog]').forEach(button=>button.addEventListener("click",()=>button.closest("dialog").close()));
-  ["detail-dialog", "result-dialog", "odds-dialog", "opening-history-dialog", "supply-dialog", "batch-dialog"].forEach(id => {
-    $("#" + id).addEventListener("click", event => {
-      if (event.target.id === id) event.target.close();
+  $$("dialog").forEach(dialog => {
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
     });
   });
   $("#result-content").addEventListener("click", resultClick);
@@ -324,28 +325,60 @@ function renderMarket() {
     const button = `<button class="button ${enabled ? "primary" : "secondary"}" data-buy-pack="${pack.id}"
       type="button" ${enabled ? "" : "disabled"}>${label}</button>`;
     if (pack.themeRegion) {
+      const roster = getThemeRoster(pack, state.level);
+      const found = roster.filter(({person}) => Object.hasOwn(state.discovered, person.personId)).length;
       card.className = "pack-card theme-offer";
       card.dataset.themeRegion = pack.themeRegion;
       card.innerHTML = `
-        <span class="pack-icon" aria-hidden="true">${pack.icon}</span>
+        <canvas class="pack-icon" aria-hidden="true"></canvas>
         <div class="theme-copy">
           <h3>${esc(pack.name)}</h3>
-          <p>每包 ${pack.cards} 位历史人物 · ${pack.xp} XP</p>
+          <p>历史人物卡 × ${pack.cards} · ${pack.xp} XP</p>
+          <button class="text-button" id="theme-roster-open" type="button">查看名单 · 已遇 ${found}/${roster.length}</button>
         </div>
         <div class="theme-controls"><span class="pack-count">剩余 ${offer.remaining} 包</span>${button}</div>`;
+      drawPackArt($("canvas", card), pack);
+      $("#theme-roster-open", card).addEventListener("click", () => showThemeRoster(pack, roster));
       themeOffer.append(card);
       continue;
     }
     card.className = "market-row";
     card.innerHTML = `
-      <span class="market-row-icon" aria-hidden="true">${pack.icon}</span>
+      <canvas class="market-row-icon" aria-hidden="true"></canvas>
       <div class="market-row-copy">
         <h3>${esc(pack.name)}</h3><p>${pack.cards} 张卡 · ${pack.xp} XP</p>
       </div>
       <span class="pack-count">剩余 ${offer.remaining} 包</span>
       ${button}`;
+    drawPackArt($("canvas", card), pack);
     offers.append(card);
   }
+}
+
+function showThemeRoster(pack, roster) {
+  $("#theme-roster-title").textContent = pack.name + " · 可遇人物";
+  $("#theme-roster-level").textContent = `Lv. ${state.level} · 单张概率`;
+  $("#theme-roster-list").innerHTML = roster.map(({person, chance}) => {
+    const found = Object.hasOwn(state.discovered, person.personId);
+    const percent = chance < 0.01 ? "&lt;0.01%" : chance.toFixed(2) + "%";
+    return `<li data-roster-person="${esc(person.personId)}" data-found="${found}">
+      <span class="roster-grade" style="--grade:${RARITY_META[person.rarity].color}">${person.rarity}</span>
+      <div><strong>${esc(person.name)}</strong><small>${esc(person.occupation)}</small></div>
+      <div class="roster-odds"><span class="roster-chance">${percent}</span><small>${found ? "已遇见" : "未遇见"}</small></div>
+    </li>`;
+  }).join("");
+  $("#theme-roster-missing").checked = false;
+  filterThemeRoster();
+  const dialog = $("#theme-roster-dialog");
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
+function filterThemeRoster() {
+  const missing = $("#theme-roster-missing").checked;
+  const rows = $$("#theme-roster-list li");
+  for (const row of rows) row.classList.toggle("hidden", missing && row.dataset.found === "true");
+  $("#theme-roster-complete").hidden = rows.some(row => !row.classList.contains("hidden"));
 }
 
 function refreshMarketAtMidnight() {

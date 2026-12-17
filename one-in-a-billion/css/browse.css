@@ -135,17 +135,10 @@
 }
 
 .market-row-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid color-mix(in srgb, var(--pack-color) 25%, white);
-  border-radius: 9px;
-  background: #edf2ed;
-  background: color-mix(in srgb, var(--pack-color) 16%, white);
-  color: var(--green-dark);
-  color: color-mix(in srgb, var(--pack-color) 60%, #24312a);
-  font-size: 20px;
+  width: 32px;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 2px 1px #253c3426);
 }
 
 .market-row-copy {
@@ -224,8 +217,7 @@
 
   .market-row-icon {
     grid-row: 1 / -1;
-    width: 31px;
-    height: 34px;
+    width: 28px;
   }
 
   .market-row-copy {

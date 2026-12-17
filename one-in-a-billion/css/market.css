@@ -122,6 +122,73 @@
   margin-top: 0;
 }
 
+#theme-roster-open {
+  font-size: 12px;
+  padding-block: 7px;
+  text-align: left;
+}
+
+.roster-modal {
+  width: min(470px, calc(100% - 24px));
+  color: var(--green-dark);
+  padding: 0;
+}
+
+.roster-header {
+  position: sticky;
+  top: 0;
+  padding: 12px 18px 0;
+  background: #f7f9f3;
+  border-bottom: 1px solid var(--line);
+}
+
+.roster-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.roster-tools, .roster-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.roster-tools { justify-content: space-between; }
+.roster-tools label { cursor: pointer; min-height: 44px; }
+.roster-tools input { margin: 0; width: 16px; height: 16px; accent-color: var(--green); }
+
+#theme-roster-list {
+  margin: 0;
+  padding: 0 16px 8px;
+  list-style: none;
+}
+
+#theme-roster-list li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding-block: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+#theme-roster-list li + li { border-top: 1px solid #edf0eb; }
+.roster-grade {
+  text-align: center;
+  padding: 4px 0;
+  color: color-mix(in srgb, var(--grade) 72%, #151620);
+  background: color-mix(in srgb, var(--grade) 12%, #fff);
+  border-radius: 6px;
+  font: 700 12px var(--mono);
+}
+
+.roster-odds { text-align: right; font-variant-numeric: tabular-nums; }
+#theme-roster-list small { display: block; color: #646e66; font-size: 12px; }
+#theme-roster-list [data-found="true"] .roster-odds small { color: #236047; font-weight: 700; }
+#theme-roster-complete { margin: 12px 18px 24px; font-size: 14px; }
+
 .theme-copy p {
   margin: 0;
   color: #60665f;

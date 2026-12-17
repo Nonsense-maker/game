@@ -1,5 +1,5 @@
-import { HISTORICAL_PEOPLE, PACKS, RARITIES, RARITY_META, TALENT_BANK, hashString, rarityForImpact } from "./data.js?v=1.16";
-import { getThemeCandidates } from "./themes.js?v=1.16";
+import { HISTORICAL_PEOPLE, PACKS, RARITIES, RARITY_META, TALENT_BANK, hashString, rarityForImpact } from "./data.js?v=1.20";
+import { getThemeCandidates } from "./themes.js?v=1.20";
 
 const CENTRAL_ASIAN_NAMES = {
   "费尔干纳谷地": ["Amina", "Hasan", "Maryam", "Sabir", "Yusuf", "Zaynab"],
@@ -67,6 +67,19 @@ export function effectiveOdds(pack, level) {
   });
   const total = weights.reduce((a,b)=>a+b,0);
   return weights.map(weight => total ? weight / total * 100 : 0);
+}
+
+export function getThemeRoster(pack, level) {
+  const odds = effectiveOdds(pack, level);
+  const roster = [];
+  for (let i = RARITIES.length - 1; i >= 0; i--) {
+    if (odds[i] <= 0) continue;
+    const candidates = getThemeCandidates(pack.themeRegion, RARITIES[i]);
+    for (const person of candidates) {
+      roster.push({ person, chance: odds[i] / candidates.length });
+    }
+  }
+  return roster;
 }
 
 export function rollRarity(pack, level) {
