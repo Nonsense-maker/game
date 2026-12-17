@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/reveal.css">
   <link rel="stylesheet" href="css/home.css?v=1.11">
   <link rel="stylesheet" href="css/browse.css">
+  <link rel="stylesheet" href="css/opening-history.css?v=1.13">
 </head>
 <body>
   <div class="app-shell">
@@ -81,7 +82,8 @@
             <summary>最近遇见</summary>
             <div class="home-disclosure-content">
               <div class="recent-grid" id="recent-grid"></div>
-              <div class="home-shelf-top">
+              <div class="home-shelf-top home-recent-links">
+                <button class="text-button" id="opening-history-open" type="button">开包记录</button>
                 <button class="text-button" data-view="atlas" type="button">前往人物图鉴 →</button>
               </div>
             </div>
@@ -215,6 +217,13 @@
     <button class="modal-close" data-close-dialog aria-label="关闭">×</button>
     <div id="odds-content"></div>
   </dialog>
+  <dialog id="opening-history-dialog" class="modal opening-history-modal" aria-labelledby="opening-history-title">
+    <div class="opening-history-header">
+      <h2 id="opening-history-title">开包记录</h2>
+      <button class="compact-close" type="button" data-close-dialog aria-label="关闭">×</button>
+    </div>
+    <div id="opening-history-content"></div>
+  </dialog>
   <dialog id="supply-dialog" class="modal compact-modal" aria-labelledby="supply-title">
     <div class="compact-header">
       <h2 id="supply-title">调试补给</h2>
@@ -239,9 +248,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.12</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.13</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.12"></script>
+  <script type="module" src="js/app.js?v=1.13"></script>
 </body>
 </html>

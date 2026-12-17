@@ -1,12 +1,13 @@
-import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js?v=1.12";
-import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.12";
-import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.12";
+import { PACKS, RARITIES, RARITY_META, HISTORICAL_PEOPLE } from "./data.js?v=1.13";
+import { effectiveOdds, experienceNeeded, grantPackSupply, MAX_OPEN_PACKS, processPackBatch, recyclableCards, recyclingReward, trackVersionTap } from "./engine.js?v=1.13";
+import { claimAchievement, commitOpen, exportSnapshot, loadGame, prepareSnapshot, recycleAtomically, replaceSnapshot, saveCard, saveState, transactMarket } from "./store.js?v=1.13";
 import { drawPortrait } from "./portrait.js?v=1.12";
-import { getMarket } from "./market.js?v=1.12";
-import { ALL_PACKS } from "./themes.js?v=1.12";
-import { getAchievements } from "./achievements.js?v=1.12";
+import { getMarket } from "./market.js?v=1.13";
+import { ALL_PACKS } from "./themes.js?v=1.13";
+import { getAchievements } from "./achievements.js?v=1.13";
 import { getCollectionSummary, renderCollectionSummary } from "./collection.js?v=1.12";
 import { getAgeVersions, getLifeSlice } from "./life.js";
+import { renderOpeningHistory } from "./opening-history.js?v=1.13";
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
@@ -117,6 +118,11 @@ function bindUI(){
   });
   $("#odds-open").addEventListener("click",showOdds);
   $("#market-odds").addEventListener("click",showOdds);
+  $("#opening-history-open").addEventListener("click", () => {
+    const historyDialog = $("#opening-history-dialog");
+    renderOpeningHistory($("#opening-history-content"), state, ALL_PACKS, RARITIES);
+    historyDialog.showModal();
+  });
   $("#export-save").addEventListener("click",downloadSave);
   $("#import-save").addEventListener("change",importSave);
   $("#supply-form").addEventListener("submit",giveSupply);
@@ -138,7 +144,11 @@ function bindUI(){
   }
   $("#home-recent")?.addEventListener("toggle", renderRecent);
   $$('[data-close-dialog]').forEach(button=>button.addEventListener("click",()=>button.closest("dialog").close()));
-  ["detail-dialog","result-dialog","odds-dialog","supply-dialog","batch-dialog"].forEach(id=>$("#"+id).addEventListener("click",event=>{if(event.target.id===id)event.target.close();}));
+  ["detail-dialog", "result-dialog", "odds-dialog", "opening-history-dialog", "supply-dialog", "batch-dialog"].forEach(id => {
+    $("#" + id).addEventListener("click", event => {
+      if (event.target.id === id) event.target.close();
+    });
+  });
   $("#result-content").addEventListener("click", resultClick);
   $("#result-content").addEventListener("keydown", event => {
     if (event.repeat && (event.key === "Enter" || event.key === " ") && event.target.closest("#quick-repeat")) {

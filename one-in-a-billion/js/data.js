@@ -696,7 +696,7 @@ export const HISTORICAL_PEOPLE = [
     region: "东南亚", place: "荷属东印度 · 棉兰", period: "近代", occupation: "商人、慈善家",
     domains: ["商业", "慈善", "社区"], impact: 43, archetype: "leader",
     talents: [TALENT("资源整合", "商业", "SSR"), TALENT("跨文化交流", "社交", "SR")],
-    events: [[1906, "与张耀轩、张弼士等合作兴建潮汕铁路"], [1911, "获任棉兰的华人社群负责人"]],
+    events: [[1906, "参与筹建的潮汕铁路通车"], [1911, "获任棉兰的华人社群负责人"]],
     bio: "从广东移居苏门答腊后在棉兰经商，资助学校、医疗设施与多地公共建设。",
     sourceUrl: "https://tjongafiemansion.org/about",
   }),
