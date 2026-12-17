@@ -113,6 +113,11 @@
               <label class="hidden" id="atlas-status-field">卡牌状态<select id="card-status-filter">
                 <option value="">全部卡牌</option><option value="favorite">已收藏</option><option value="locked">已锁定</option>
               </select></label>
+              <label class="hidden" id="atlas-card-order-field">排序<select id="card-sort-order">
+                <option value="recent">最近获得</option>
+                <option value="rarity">稀有度从高到低</option>
+                <option value="person-age">同人物按年龄</option>
+              </select></label>
               <button class="text-button atlas-clear-button" id="atlas-clear-filters" type="button">清除筛选</button>
             </div>
           </details>
@@ -247,9 +252,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <footer class="app-footer">
-    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.14</button>
+    <button class="version-trigger" id="version-trigger" type="button">Alpha 1.15</button>
     <span id="catalogue-size"></span>
   </footer>
-  <script type="module" src="js/app.js?v=1.14"></script>
+  <script type="module" src="js/app.js?v=1.15"></script>
 </body>
 </html>

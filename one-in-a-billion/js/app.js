@@ -28,6 +28,13 @@ let currentReveal = null;
 let quickPackId = null;
 const personMap=()=>new Map(people.map(person=>[person.personId,person]));
 const cardSort=(a,b)=>b.obtainedAt-a.obtainedAt||String(b.cardId).localeCompare(String(a.cardId));
+const personNameOrder = new Intl.Collator("zh-CN");
+const heldCardSort = {
+  recent: (a, b) => cardSort(a.card, b.card),
+  rarity: (a, b) => RANK[b.person.rarity] - RANK[a.person.rarity] || cardSort(a.card, b.card),
+  "person-age": (a, b) => personNameOrder.compare(a.person.name, b.person.name) ||
+    a.person.personId.localeCompare(b.person.personId) || a.card.ageYears - b.card.ageYears || cardSort(a.card, b.card),
+};
 
 async function boot(){
   try{
@@ -98,6 +105,7 @@ function bindUI(){
     refreshFilter();
   });
   $("#card-status-filter").addEventListener("change",refreshFilter);
+  $("#card-sort-order").addEventListener("change", refreshFilter);
   $("#recycle-rarity").addEventListener("change",refreshFilter);
   $("#atlas-clear-filters")?.addEventListener("click", () => {
     $("#rarity-filter").value = "";
@@ -386,6 +394,7 @@ function renderAtlas(){
   $("#collection-summary").classList.toggle("hidden", atlasMode !== "people");
   $("#atlas-filters").classList.toggle("hidden", !browsingCards);
   ($("#atlas-status-field") ?? $("#card-status-filter")).classList.toggle("hidden", atlasMode !== "cards");
+  $("#atlas-card-order-field").classList.toggle("hidden", atlasMode !== "cards");
   $("#recycle-toolbar").classList.toggle("hidden",atlasMode!=="recycle");
   $("#atlas-grid").classList.toggle("hidden", viewingAchievements);
   $("#achievement-panel").classList.toggle("hidden", !viewingAchievements);
@@ -409,7 +418,7 @@ function renderAtlasGrid(){
   const cardStatus = atlasMode === "cards" ? $("#card-status-filter").value : "";
   if (atlasMode !== "recycle" && $("#atlas-filter-label")) {
     const activeCount = [rarityFilter, sourceFilter, regionFilter, cardStatus].filter(Boolean).length;
-    $("#atlas-filter-label").textContent = activeCount ? `筛选 · ${activeCount} 项` : "筛选";
+    $("#atlas-filter-label").textContent = activeCount ? `筛选 · ${activeCount} 项` : atlasMode === "cards" ? "筛选与排序" : "筛选";
     $("#atlas-clear-filters").hidden = activeCount === 0;
   }
   $$("[data-collection-region]", $("#collection-summary")).forEach(button => {
@@ -428,7 +437,7 @@ function renderAtlasGrid(){
       person:map.get(id),card:heldByPerson.get(id)?.latest,record,
     })).filter(entry=>entry.person);
   }else if(atlasMode==="cards"){
-    entries=cards.filter(card => !cardStatus || card[cardStatus] === true).sort(cardSort)
+    entries=cards.filter(card => !cardStatus || card[cardStatus] === true)
       .map(card=>({person:map.get(card.personId),card})).filter(entry=>entry.person);
   }else{
     const dupes=recyclableCards(cards);duplicateLookup=new Map(dupes.map(card=>[card.cardId,card]));
@@ -446,6 +455,9 @@ function renderAtlasGrid(){
     .filter(({person}) => !sourceFilter || person.source === sourceFilter)
     .filter(({person}) => !regionFilter || person.region === regionFilter)
     .filter(({person}) => !q || `${person.name} ${person.en || ""} ${person.region} ${person.occupation} ${person.location}`.toLocaleLowerCase().includes(q));
+  if (atlasMode === "cards") {
+    entries.sort(heldCardSort[$("#card-sort-order").value] ?? heldCardSort.recent);
+  }
   const pages = Math.max(1, Math.ceil(entries.length / ATLAS_PAGE_SIZE));
   atlasPage = Math.max(0, Math.min(atlasPage, pages - 1));
   const first = atlasPage * ATLAS_PAGE_SIZE;
